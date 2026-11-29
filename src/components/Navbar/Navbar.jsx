@@ -31,6 +31,11 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // মোবাইল মেনু ওপেন বা ক্লোজ হলে গ্লোবাল ইভেন্ট পাঠানো (WhatsApp বাটন হাইড/শো করার জন্য)
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('mobileMenuToggle', { detail: isMenuOpen }));
+  }, [isMenuOpen]);
+
   const { data: categories = [], isLoading: isCategoryLoading } = useQuery({
     queryKey: ['categories'],
     queryFn: async () => {
@@ -229,7 +234,6 @@ const Navbar = () => {
                 {userRole === 'Admin' ? 'Dashboard' : 'My Account'}
               </Link>
             ) : (
-              // 🔥 Guestদের জন্য সরাসরি '/track-order' পেজে যাওয়ার বাটন
               <Link 
                 to="/track-order" 
                 className="flex items-center gap-1.5 bg-cyan-50 text-cyan-600 border border-cyan-100 text-[10px] font-bold tracking-widest uppercase px-3 py-1.5 rounded-full shadow-sm hover:bg-cyan-100 transition-colors"
@@ -466,7 +470,6 @@ const Navbar = () => {
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3 pt-4 border-t border-gray-200">
-                  {/* 🔥 মোবাইল মেনুতেও গেস্টদের জন্য '/track-order' */}
                   <Link to="/track-order" onClick={() => setIsMenuOpen(false)} className="flex items-center justify-center gap-1.5 bg-cyan-50 text-cyan-600 border border-cyan-100 py-2.5 rounded-md text-xs font-bold uppercase hover:bg-cyan-100 transition-colors">
                     <Package className="w-4 h-4" /> My Orders
                   </Link>
