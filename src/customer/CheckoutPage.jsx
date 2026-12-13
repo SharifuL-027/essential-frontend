@@ -113,6 +113,7 @@ const CheckoutPage = () => {
       playOrderSuccessSound();
 
       const newOrder = res.data?.data || res.data;
+      
       const orderToSave = newOrder?._id 
         ? newOrder 
         : { 

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/axiosConfig';
+import ReactQuill from 'react-quill-new';
+import 'react-quill-new/dist/quill.snow.css';
 import { Upload, X, Loader2, ArrowLeft, Save, Plus, Palette } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
@@ -33,7 +35,7 @@ const EditProduct = () => {
     brand: '',
   });
 
-  // কালার ভ্যারিয়েন্ট স্টেটস
+  // কালার ভ্যারিয়েন্ট স্টেটস
   const [colors, setColors] = useState([]);
   const [colorName, setColorName] = useState('');
   const [colorHex, setColorHex] = useState('#000000');
@@ -180,6 +182,11 @@ const EditProduct = () => {
   // ফর্ম সাবমিট হ্যান্ডলার
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!formData.description || formData.description === '<p><br></p>') {
+      toast.error('Please provide a product description');
+      return;
+    }
     
     let newUploadedUrls = [];
     if (imageFiles.length > 0) {
@@ -374,12 +381,17 @@ const EditProduct = () => {
           )}
         </div>
 
-        <div className="pt-2">
+        {/* Rich Text Description (ReactQuill) */}
+        <div className="pt-2 mb-14 md:mb-16">
           <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Product Description *</label>
-          <textarea 
-            name="description" required rows="4" value={formData.description} onChange={handleChange}
-            className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none focus:border-cyan-500 transition-colors resize-none"
-          ></textarea>
+          <div className="h-56 md:h-64 mb-12">
+            <ReactQuill
+              theme="snow"
+              value={formData.description}
+              onChange={(value) => setFormData((prev) => ({ ...prev, description: value }))}
+              className="h-full rounded-lg bg-white"
+            />
+          </div>
         </div>
 
         {/* Image Upload Section */}

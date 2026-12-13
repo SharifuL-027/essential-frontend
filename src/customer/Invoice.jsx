@@ -21,15 +21,24 @@ const Invoice = ({ order, autoOpen = false, onClose }) => {
     if (onClose) onClose();
   };
 
-  // ⚡ Instant Print & Save as PDF (Zero Hang, Zero External CSS/Canvas Blocking)
+  // Instant Print & Save as PDF (কালার ভ্যারিয়েন্টসহ)
   const triggerPrintOrPDF = () => {
     const itemsRows = items.map((item) => {
       const qty = item.quantity || item.qty || 1;
       const price = Number(item.price || 0);
+      const colorName = item.selectedColor?.name || item.color || '';
+      const colorHex = item.selectedColor?.hex || '';
+
       return `
         <tr style="border-bottom: 1px solid #e5e7eb;">
           <td style="padding: 12px 10px; font-size: 13px; color: #1f2937; font-weight: 600;">
-            ${item.name || 'Product'}
+            <div>${item.name || 'Product'}</div>
+            ${colorName ? `
+              <div style="margin-top: 4px; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #4b5563; background: #f3f4f6; border: 1px solid #e5e7eb; padding: 2px 8px; border-radius: 999px;">
+                ${colorHex ? `<span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: ${colorHex}; border: 1px solid #9ca3af; -webkit-print-color-adjust: exact; print-color-adjust: exact;"></span>` : ''}
+                <span>Color: ${colorName}</span>
+              </div>
+            ` : ''}
           </td>
           <td style="padding: 12px 10px; text-align: center; font-size: 13px; font-weight: bold; color: #374151;">
             ${qty}
@@ -139,7 +148,7 @@ const Invoice = ({ order, autoOpen = false, onClose }) => {
       </html>
     `;
 
-    // Hidden iframe দিয়ে প্রিন্ট/PDF ডায়ালগ ওপেন করলে পপ-আপ ব্লক হয় না এবং মূল পেজ কখনো হ্যাং হয় না
+    // Hidden iframe দিয়ে প্রিন্ট/PDF ডায়ালগ ওপেন করলে পপ-আপ ব্লক হয় না এবং মূল পেজ কখনো হ্যাং হয় না
     const existingFrame = document.getElementById('print-invoice-frame');
     if (existingFrame) existingFrame.remove();
 
@@ -166,7 +175,7 @@ const Invoice = ({ order, autoOpen = false, onClose }) => {
 
   return (
     <>
-      {/* 🔘 বাটন */}
+      {/* বাটন */}
       {!autoOpen && (
         <button
           type="button"
@@ -177,7 +186,7 @@ const Invoice = ({ order, autoOpen = false, onClose }) => {
         </button>
       )}
 
-      {/* 📄 Invoice Modal */}
+      {/* Invoice Modal */}
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden my-8">
@@ -243,21 +252,41 @@ const Invoice = ({ order, autoOpen = false, onClose }) => {
                     </tr>
                   </thead>
                   <tbody className="text-xs divide-y divide-gray-100">
-                    {items.map((item, index) => (
-                      <tr key={index}>
-                        <td className="p-3 font-medium text-gray-800 flex items-center gap-2.5">
-                          {item.image && (
-                            <img src={item.image} alt="" className="w-9 h-9 object-contain rounded border border-gray-200 shrink-0" />
-                          )}
-                          <span>{item.name}</span>
-                        </td>
-                        <td className="p-3 text-center font-bold">{item.quantity || item.qty || 1}</td>
-                        <td className="p-3 text-right">৳ {(item.price || 0).toLocaleString()}</td>
-                        <td className="p-3 text-right font-bold">
-                          ৳ {((item.quantity || item.qty || 1) * (item.price || 0)).toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
+                    {items.map((item, index) => {
+                      const colorName = item.selectedColor?.name || item.color || '';
+                      const colorHex = item.selectedColor?.hex || '';
+
+                      return (
+                        <tr key={index}>
+                          <td className="p-3 font-medium text-gray-800">
+                            <div className="flex items-center gap-2.5">
+                              {item.image && (
+                                <img src={item.image} alt="" className="w-9 h-9 object-contain rounded border border-gray-200 shrink-0" />
+                              )}
+                              <div>
+                                <p className="font-semibold text-gray-800">{item.name}</p>
+                                {colorName && (
+                                  <span className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-600 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded-full">
+                                    {colorHex && (
+                                      <span
+                                        className="w-2.5 h-2.5 rounded-full border border-gray-300 shrink-0"
+                                        style={{ backgroundColor: colorHex }}
+                                      />
+                                    )}
+                                    Color: {colorName}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-3 text-center font-bold">{item.quantity || item.qty || 1}</td>
+                          <td className="p-3 text-right">৳ {(item.price || 0).toLocaleString()}</td>
+                          <td className="p-3 text-right font-bold">
+                            ৳ {((item.quantity || item.qty || 1) * (item.price || 0)).toLocaleString()}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

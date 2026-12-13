@@ -133,23 +133,36 @@ const OrderList = () => {
     });
   };
 
-  // ছবিসহ ক্লিন ইনভয়েস প্রিন্ট/পিডিএফ ফাংশন
+  // ছবিসহ ক্লিন ইনভয়েস প্রিন্ট/পিডিএফ ফাংশন (কালারসহ)
   const handlePrintInvoice = () => {
     if (!invoiceOrder) return;
     const subtotal = invoiceOrder.orderItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
     const grandTotal = Math.max(0, subtotal + Number(invoiceAdjustments.shippingFee || 0) - Number(invoiceAdjustments.discount || 0));
 
-    const itemsHTML = invoiceOrder.orderItems.map(item => `
-      <tr style="border-bottom: 1px solid #f3f4f6;">
-        <td style="padding: 12px; display: flex; align-items: center; gap: 10px;">
-          ${item.image ? `<img src="${item.image}" alt="" style="width: 40px; height: 40px; object-fit: contain; border: 1px solid #e5e7eb; border-radius: 6px; padding: 2px;" />` : ''}
-          <span style="font-weight: 600; color: #1f2937; font-size: 13px;">${item.name}</span>
-        </td>
-        <td style="padding: 12px; text-align: center; font-weight: bold; font-size: 13px;">${item.qty}</td>
-        <td style="padding: 12px; text-align: right; font-size: 13px;">৳ ${Number(item.price).toLocaleString()}</td>
-        <td style="padding: 12px; text-align: right; font-weight: bold; font-size: 13px;">৳ ${(item.qty * item.price).toLocaleString()}</td>
-      </tr>
-    `).join('');
+    const itemsHTML = invoiceOrder.orderItems.map(item => {
+      const colorName = item.selectedColor?.name || item.color || '';
+      const colorHex = item.selectedColor?.hex || '';
+
+      return `
+        <tr style="border-bottom: 1px solid #f3f4f6;">
+          <td style="padding: 12px; display: flex; align-items: center; gap: 10px;">
+            ${item.image ? `<img src="${item.image}" alt="" style="width: 40px; height: 40px; object-fit: contain; border: 1px solid #e5e7eb; border-radius: 6px; padding: 2px;" />` : ''}
+            <div>
+              <div style="font-weight: 600; color: #1f2937; font-size: 13px;">${item.name}</div>
+              ${colorName ? `
+                <div style="margin-top: 4px; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #4b5563; background: #f3f4f6; border: 1px solid #e5e7eb; padding: 2px 8px; border-radius: 999px;">
+                  ${colorHex ? `<span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: ${colorHex}; border: 1px solid #9ca3af; -webkit-print-color-adjust: exact; print-color-adjust: exact;"></span>` : ''}
+                  <span>Color: ${colorName}</span>
+                </div>
+              ` : ''}
+            </div>
+          </td>
+          <td style="padding: 12px; text-align: center; font-weight: bold; font-size: 13px;">${item.qty}</td>
+          <td style="padding: 12px; text-align: right; font-size: 13px;">৳ ${Number(item.price).toLocaleString()}</td>
+          <td style="padding: 12px; text-align: right; font-weight: bold; font-size: 13px;">৳ ${(item.qty * item.price).toLocaleString()}</td>
+        </tr>
+      `;
+    }).join('');
 
     const win = window.open('', '_blank', 'width=900,height=750');
     win.document.open();
@@ -360,15 +373,33 @@ const OrderList = () => {
 
               {/* Mobile Products Summary */}
               <div className="space-y-2 bg-gray-50 p-3 rounded-xl">
-                {order.orderItems?.map((item, idx) => (
-                  <div key={idx} className="flex items-center gap-3 text-xs">
-                    {item.image && <img src={item.image} alt="" className="w-9 h-9 rounded object-cover border border-gray-200 bg-white" />}
-                    <div className="flex-1">
-                      <p className="font-bold text-gray-800">{item.name}</p>
-                      <p className="text-gray-500">Qty: {item.qty || item.quantity || 1} × ৳{item.price?.toLocaleString()}</p>
+                {order.orderItems?.map((item, idx) => {
+                  const colorName = item.selectedColor?.name || item.color || '';
+                  const colorHex = item.selectedColor?.hex || '';
+
+                  return (
+                    <div key={idx} className="flex items-center gap-3 text-xs">
+                      {item.image && <img src={item.image} alt="" className="w-9 h-9 rounded object-cover border border-gray-200 bg-white shrink-0" />}
+                      <div className="flex-1">
+                        <p className="font-bold text-gray-800">{item.name}</p>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                          <p className="text-gray-500">Qty: {item.qty || item.quantity || 1} × ৳{item.price?.toLocaleString()}</p>
+                          {colorName && (
+                            <span className="inline-flex items-center gap-1 bg-white border border-gray-200 px-2 py-0.5 rounded-full text-[11px] font-semibold text-gray-700">
+                              {colorHex && (
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full border border-gray-300 shrink-0"
+                                  style={{ backgroundColor: colorHex }}
+                                />
+                              )}
+                              Color: {colorName}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Mobile Actions */}
@@ -460,17 +491,35 @@ const OrderList = () => {
 
                   <td className="px-5 py-4 align-top">
                     <div className="flex flex-col gap-2.5">
-                      {order.orderItems?.map((item, index) => (
-                        <div key={index} className="flex items-center gap-3 bg-gray-50 p-2.5 rounded-xl border border-gray-100">
-                          <div className="w-11 h-11 bg-white rounded-lg border border-gray-200 overflow-hidden shrink-0 flex items-center justify-center">
-                            {item.image ? <img src={item.image} alt={item.name} className="w-full h-full object-cover" /> : <Package className="w-5 h-5 text-gray-400" />}
+                      {order.orderItems?.map((item, index) => {
+                        const colorName = item.selectedColor?.name || item.color || '';
+                        const colorHex = item.selectedColor?.hex || '';
+
+                        return (
+                          <div key={index} className="flex items-center gap-3 bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+                            <div className="w-11 h-11 bg-white rounded-lg border border-gray-200 overflow-hidden shrink-0 flex items-center justify-center">
+                              {item.image ? <img src={item.image} alt={item.name} className="w-full h-full object-cover" /> : <Package className="w-5 h-5 text-gray-400" />}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-bold text-gray-800 leading-snug">{item.name}</p>
+                              <div className="flex flex-wrap items-center gap-2 mt-1">
+                                <p className="text-xs text-gray-500 font-medium">Qty: {item.qty || item.quantity || 1} × ৳{item.price?.toLocaleString()}</p>
+                                {colorName && (
+                                  <span className="inline-flex items-center gap-1.5 bg-white border border-gray-200 px-2 py-0.5 rounded-full text-[11px] font-semibold text-gray-700 shadow-2xs">
+                                    {colorHex && (
+                                      <span
+                                        className="w-2.5 h-2.5 rounded-full border border-gray-300 shrink-0"
+                                        style={{ backgroundColor: colorHex }}
+                                      />
+                                    )}
+                                    Color: {colorName}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-bold text-gray-800 leading-snug">{item.name}</p>
-                            <p className="text-xs text-gray-500 font-medium mt-0.5">Qty: {item.qty || item.quantity || 1} × ৳{item.price?.toLocaleString()}</p>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </td>
 
@@ -628,33 +677,51 @@ const OrderList = () => {
               <div>
                 <label className="block text-xs font-bold text-gray-600 uppercase mb-3">Order Items (Qty & Price)</label>
                 <div className="space-y-3">
-                  {editingOrder.orderItems.map((item, idx) => (
-                    <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
-                      <span className="text-sm font-bold text-gray-800 flex-1">{item.name}</span>
-                      <div className="flex items-center gap-4">
-                        <div>
-                          <span className="text-xs text-gray-500 block mb-1">Quantity</span>
-                          <input 
-                            type="number" 
-                            min="1"
-                            value={item.qty}
-                            onChange={(e) => handleEditItemChange(idx, 'qty', e.target.value)}
-                            className="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm font-bold bg-white"
-                          />
+                  {editingOrder.orderItems.map((item, idx) => {
+                    const colorName = item.selectedColor?.name || item.color || '';
+                    const colorHex = item.selectedColor?.hex || '';
+
+                    return (
+                      <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
+                        <div className="flex-1">
+                          <span className="text-sm font-bold text-gray-800 block">{item.name}</span>
+                          {colorName && (
+                            <span className="mt-1.5 inline-flex items-center gap-1.5 bg-white border border-gray-200 px-2.5 py-0.5 rounded-full text-xs font-semibold text-gray-700">
+                              {colorHex && (
+                                <span
+                                  className="w-3 h-3 rounded-full border border-gray-300 shrink-0"
+                                  style={{ backgroundColor: colorHex }}
+                                />
+                              )}
+                              Color: {colorName}
+                            </span>
+                          )}
                         </div>
-                        <div>
-                          <span className="text-xs text-gray-500 block mb-1">Unit Price (৳)</span>
-                          <input 
-                            type="number" 
-                            min="0"
-                            value={item.price}
-                            onChange={(e) => handleEditItemChange(idx, 'price', e.target.value)}
-                            className="w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm font-bold bg-white"
-                          />
+                        <div className="flex items-center gap-4">
+                          <div>
+                            <span className="text-xs text-gray-500 block mb-1">Quantity</span>
+                            <input 
+                              type="number" 
+                              min="1"
+                              value={item.qty}
+                              onChange={(e) => handleEditItemChange(idx, 'qty', e.target.value)}
+                              className="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm font-bold bg-white"
+                            />
+                          </div>
+                          <div>
+                            <span className="text-xs text-gray-500 block mb-1">Unit Price (৳)</span>
+                            <input 
+                              type="number" 
+                              min="0"
+                              value={item.price}
+                              onChange={(e) => handleEditItemChange(idx, 'price', e.target.value)}
+                              className="w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm font-bold bg-white"
+                            />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
@@ -779,51 +846,69 @@ const OrderList = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 text-sm">
-                    {invoiceOrder.orderItems.map((item, idx) => (
-                      <tr key={idx}>
-                        <td className="p-4 flex items-center gap-3">
-                          {item.image && <img src={item.image} alt="" className="w-11 h-11 object-contain rounded-lg border border-gray-200 shrink-0" />}
-                          <input 
-                            type="text"
-                            value={item.name}
-                            onChange={(e) => {
-                              const updated = [...invoiceOrder.orderItems];
-                              updated[idx].name = e.target.value;
-                              setInvoiceOrder({...invoiceOrder, orderItems: updated});
-                            }}
-                            className="w-full border border-gray-200 focus:border-cyan-500 rounded-lg px-3 py-2 text-sm font-medium outline-none"
-                          />
-                        </td>
-                        <td className="p-4 text-center">
-                          <input 
-                            type="number"
-                            min="1"
-                            value={item.qty}
-                            onChange={(e) => {
-                              const updated = [...invoiceOrder.orderItems];
-                              updated[idx].qty = Number(e.target.value) || 1;
-                              setInvoiceOrder({...invoiceOrder, orderItems: updated});
-                            }}
-                            className="w-20 text-center border border-gray-300 rounded-lg py-2 text-sm font-bold"
-                          />
-                        </td>
-                        <td className="p-4 text-right">
-                          <input 
-                            type="number"
-                            value={item.price}
-                            onChange={(e) => {
-                              const updated = [...invoiceOrder.orderItems];
-                              updated[idx].price = Number(e.target.value) || 0;
-                              setInvoiceOrder({...invoiceOrder, orderItems: updated});
-                            }}
-                            className="w-32 text-right border border-gray-300 rounded-lg px-3 py-2 text-sm font-bold"
-                          />
-                        </td>
-                        <td className="p-4 text-right font-bold text-gray-900">
-                          ৳ {(item.qty * item.price).toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
+                    {invoiceOrder.orderItems.map((item, idx) => {
+                      const colorName = item.selectedColor?.name || item.color || '';
+                      const colorHex = item.selectedColor?.hex || '';
+
+                      return (
+                        <tr key={idx}>
+                          <td className="p-4 flex items-center gap-3">
+                            {item.image && <img src={item.image} alt="" className="w-11 h-11 object-contain rounded-lg border border-gray-200 shrink-0" />}
+                            <div className="flex-1 space-y-1.5">
+                              <input 
+                                type="text"
+                                value={item.name}
+                                onChange={(e) => {
+                                  const updated = [...invoiceOrder.orderItems];
+                                  updated[idx].name = e.target.value;
+                                  setInvoiceOrder({...invoiceOrder, orderItems: updated});
+                                }}
+                                className="w-full border border-gray-200 focus:border-cyan-500 rounded-lg px-3 py-2 text-sm font-medium outline-none"
+                              />
+                              {colorName && (
+                                <div className="inline-flex items-center gap-1.5 bg-gray-100 border border-gray-200 px-2.5 py-0.5 rounded-full text-xs font-semibold text-gray-700">
+                                  {colorHex && (
+                                    <span
+                                      className="w-2.5 h-2.5 rounded-full border border-gray-300 shrink-0"
+                                      style={{ backgroundColor: colorHex }}
+                                    />
+                                  )}
+                                  <span>Color: {colorName}</span>
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          <td className="p-4 text-center">
+                            <input 
+                              type="number"
+                              min="1"
+                              value={item.qty}
+                              onChange={(e) => {
+                                const updated = [...invoiceOrder.orderItems];
+                                updated[idx].qty = Number(e.target.value) || 1;
+                                setInvoiceOrder({...invoiceOrder, orderItems: updated});
+                              }}
+                              className="w-20 text-center border border-gray-300 rounded-lg py-2 text-sm font-bold"
+                            />
+                          </td>
+                          <td className="p-4 text-right">
+                            <input 
+                              type="number"
+                              value={item.price}
+                              onChange={(e) => {
+                                const updated = [...invoiceOrder.orderItems];
+                                updated[idx].price = Number(e.target.value) || 0;
+                                setInvoiceOrder({...invoiceOrder, orderItems: updated});
+                              }}
+                              className="w-32 text-right border border-gray-300 rounded-lg px-3 py-2 text-sm font-bold"
+                            />
+                          </td>
+                          <td className="p-4 text-right font-bold text-gray-900">
+                            ৳ {(item.qty * item.price).toLocaleString()}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

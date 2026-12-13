@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Package, Search, Phone, Hash, Clock, CheckCircle2, Truck, XCircle, Loader2 } from 'lucide-react';
+import { Package, Search, Clock, CheckCircle2, Truck, XCircle, Loader2 } from 'lucide-react';
 import api from '../api/axiosConfig';
 import Invoice from '../customer/Invoice';
 import toast from 'react-hot-toast';
@@ -10,7 +10,7 @@ const TrackOrderPage = () => {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
 
-  // পেজ লোড হলে ব্রাউজারে সেভ থাকা গেস্ট অর্ডারগুলোর লাইভ স্ট্যাটাস সার্ভার থেকে নিয়ে আসবে
+  // পেজ লোড হলে ব্রাউজারে সেভ থাকা গেস্ট অর্ডারগুলোর লাইভ স্ট্যাটাস সার্ভার থেকে নিয়ে আসবে
   useEffect(() => {
     const loadSavedGuestOrders = async () => {
       const localOrders = JSON.parse(localStorage.getItem('guestOrders')) || [];
@@ -45,7 +45,7 @@ const TrackOrderPage = () => {
     setSearched(true);
 
     try {
-      // ইনপুটটি যদি ফোন নম্বর হয় (০ দিয়ে শুরু বা ১১ ডিজিট) তবে phone হিসেবে পাঠাবে, নাহলে orderId
+      // ইনপুটটি যদি ফোন নম্বর হয় (০ দিয়ে শুরু বা ১১ ডিজিট) তবে phone হিসেবে পাঠাবে, নাহলে orderId
       const isPhone = /^(\+88)?01[3-9]\d{8}$/.test(query.replace(/\s+/g, ''));
       const payload = isPhone ? { phone: query } : { orderId: query };
 
@@ -140,25 +140,43 @@ const TrackOrderPage = () => {
 
                 {/* Items */}
                 <div className="space-y-3 mb-4">
-                  {order.orderItems?.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-3">
-                        {item.image && (
-                          <img src={item.image} alt={item.name} className="w-11 h-11 rounded-lg object-contain border border-gray-100" />
-                        )}
-                        <div>
-                          <p className="font-bold text-gray-800">{item.name}</p>
-                          <p className="text-xs text-gray-500">Qty: {item.qty || item.quantity || 1} × ৳{item.price}</p>
+                  {order.orderItems?.map((item, idx) => {
+                    const colorName = item.selectedColor?.name || item.color || '';
+                    const colorHex = item.selectedColor?.hex || '';
+
+                    return (
+                      <div key={idx} className="flex items-center justify-between gap-3 text-sm">
+                        <div className="flex items-center gap-3">
+                          {item.image && (
+                            <img src={item.image} alt={item.name} className="w-11 h-11 rounded-lg object-contain border border-gray-100 shrink-0" />
+                          )}
+                          <div>
+                            <p className="font-bold text-gray-800">{item.name}</p>
+                            <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                              <p className="text-xs text-gray-500">Qty: {item.qty || item.quantity || 1} × ৳{item.price}</p>
+                              {colorName && (
+                                <span className="inline-flex items-center gap-1.5 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded-full text-[11px] font-semibold text-gray-700">
+                                  {colorHex && (
+                                    <span
+                                      className="w-2.5 h-2.5 rounded-full border border-gray-300 shrink-0"
+                                      style={{ backgroundColor: colorHex }}
+                                    />
+                                  )}
+                                  Color: {colorName}
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         </div>
+                        <span className="font-bold text-gray-900 shrink-0">
+                          ৳ {((item.qty || item.quantity || 1) * item.price).toLocaleString()}
+                        </span>
                       </div>
-                      <span className="font-bold text-gray-900">
-                        ৳ {((item.qty || item.quantity || 1) * item.price).toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
-                <div className="flex justify-between items-center pt-3 border-t border-gray-100 text-sm">
+                <div className="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-gray-100 text-sm">
                   <span className="text-gray-500">
                     Delivery: <strong className="text-gray-700">{order.shippingAddress?.address}, {order.shippingAddress?.city}</strong>
                   </span>
