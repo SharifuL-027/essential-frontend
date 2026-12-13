@@ -31,7 +31,6 @@ const CartPage = () => {
               return {
                 ...item,
                 stock: liveStock,
-                // স্টক যদি কার্টের সংখ্যার চেয়ে কমে যায় তবে তা স্টকের সমান করে দেবে
                 quantity: liveStock > 0 ? Math.min(item.quantity || 1, liveStock) : (item.quantity || 1),
               };
             } catch {
@@ -49,34 +48,44 @@ const CartPage = () => {
     syncLiveStock();
   }, []);
 
-  // পরিমাণ (Quantity) বাড়ানো (স্টক চেক সহ)
-  const increaseQty = (id) => {
-    const updated = cartItems.map((item) => {
-      if (item._id === id) {
-        const availableStock = Number(item.stock ?? 0);
-        const currentQty = Number(item.quantity || 1);
+  // নির্দিষ্ট প্রোডাক্ট ও কালার ম্যাচ করার হেল্পার
+  const isSameVariant = (item, id, colorName = '') =>
+    item._id === id && (item.selectedColor?.name || '') === (colorName || '');
 
-        if (availableStock <= 0) {
-          toast.error('This product is currently out of stock!');
-          return item;
-        }
-        if (currentQty >= availableStock) {
-          toast.error(`Maximum stock reached! Only ${availableStock} available.`);
-          return item;
-        }
-        return { ...item, quantity: currentQty + 1 };
-      }
-      return item;
-    });
+  // পরিমাণ (Quantity) বাড়ানো (সব কালার মিলিয়ে স্টক চেক সহ)
+  const increaseQty = (id, colorName = '') => {
+    const targetItem = cartItems.find((item) => isSameVariant(item, id, colorName));
+    if (!targetItem) return;
+
+    const availableStock = Number(targetItem.stock ?? 0);
+    const totalProductQty = cartItems
+      .filter((item) => item._id === id)
+      .reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+
+    if (availableStock <= 0) {
+      toast.error('This product is currently out of stock!');
+      return;
+    }
+    if (totalProductQty >= availableStock) {
+      toast.error(`Maximum stock reached! Only ${availableStock} available.`);
+      return;
+    }
+
+    const updated = cartItems.map((item) =>
+      isSameVariant(item, id, colorName)
+        ? { ...item, quantity: Number(item.quantity || 1) + 1 }
+        : item
+    );
+
     setCartItems(updated);
     localStorage.setItem('cart', JSON.stringify(updated));
     window.dispatchEvent(new Event('storage'));
   };
 
   // পরিমাণ (Quantity) কমানো
-  const decreaseQty = (id) => {
+  const decreaseQty = (id, colorName = '') => {
     const updated = cartItems.map((item) => {
-      if (item._id === id && item.quantity > 1) {
+      if (isSameVariant(item, id, colorName) && item.quantity > 1) {
         return { ...item, quantity: item.quantity - 1 };
       }
       return item;
@@ -86,9 +95,9 @@ const CartPage = () => {
     window.dispatchEvent(new Event('storage'));
   };
 
-  // কার্ট থেকে নির্দিষ্ট আইটেম রিমুভ করা
-  const removeItem = (id) => {
-    const updated = cartItems.filter((item) => item._id !== id);
+  // কার্ট থেকে নির্দিষ্ট আইটেম (ও নির্দিষ্ট কালার) রিমুভ করা
+  const removeItem = (id, colorName = '') => {
+    const updated = cartItems.filter((item) => !isSameVariant(item, id, colorName));
     setCartItems(updated);
     localStorage.setItem('cart', JSON.stringify(updated));
     window.dispatchEvent(new Event('storage'));
@@ -159,12 +168,17 @@ const CartPage = () => {
               {cartItems.map((item) => {
                 const availableStock = Number(item.stock ?? 0);
                 const currentQty = Number(item.quantity || 1);
+                const colorName = item.selectedColor?.name || '';
+                const totalProductQty = cartItems
+                  .filter((i) => i._id === item._id)
+                  .reduce((sum, i) => sum + Number(i.quantity || 1), 0);
+
                 const isItemOutOfStock = availableStock <= 0;
-                const isMaxReached = currentQty >= availableStock;
+                const isMaxReached = totalProductQty >= availableStock;
 
                 return (
                   <div
-                    key={item._id}
+                    key={`${item._id}-${colorName || 'default'}`}
                     className={`bg-white p-5 rounded-2xl shadow-sm border flex flex-col sm:flex-row items-center justify-between gap-6 transition-all hover:shadow-md ${
                       isItemOutOfStock ? 'border-red-200 bg-red-50/20' : 'border-gray-100/80'
                     }`}
@@ -192,9 +206,24 @@ const CartPage = () => {
                       </div>
 
                       <div className="flex-1">
-                        <h3 className="roboto-bold text-gray-900 text-[15px] line-clamp-2 leading-snug hover:text-cyan-600 transition-colors cursor-pointer">
+                        <Link
+                          to={`/product/${item._id}`}
+                          className="roboto-bold text-gray-900 text-[15px] line-clamp-2 leading-snug hover:text-cyan-600 transition-colors cursor-pointer"
+                        >
                           {item.name}
-                        </h3>
+                        </Link>
+
+                        {/* Selected Color Badge */}
+                        {item.selectedColor?.name && (
+                          <div className="mt-1.5 inline-flex items-center gap-1.5 bg-gray-100 border border-gray-200/80 px-2.5 py-0.5 rounded-full text-xs font-semibold text-gray-700">
+                            <span
+                              className="w-3 h-3 rounded-full border border-gray-300 shrink-0"
+                              style={{ backgroundColor: item.selectedColor.hex || '#000000' }}
+                            />
+                            <span>Color: {item.selectedColor.name}</span>
+                          </div>
+                        )}
+
                         <p className="text-cyan-600 roboto-bold text-sm mt-1.5">৳ {item.price?.toLocaleString()}</p>
                         
                         {/* স্টক স্ট্যাটাস ব্যাজ */}
@@ -217,7 +246,7 @@ const CartPage = () => {
                       <div className="flex items-center border border-gray-200 rounded-xl p-1 bg-gray-50">
                         <button
                           type="button"
-                          onClick={() => decreaseQty(item._id)}
+                          onClick={() => decreaseQty(item._id, colorName)}
                           disabled={isItemOutOfStock || currentQty <= 1}
                           className="w-8 h-8 flex items-center justify-center hover:bg-white rounded-lg transition text-gray-600 shadow-sm hover:text-gray-900 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                         >
@@ -226,7 +255,7 @@ const CartPage = () => {
                         <span className="w-10 text-center text-sm roboto-bold text-gray-800">{currentQty}</span>
                         <button
                           type="button"
-                          onClick={() => increaseQty(item._id)}
+                          onClick={() => increaseQty(item._id, colorName)}
                           disabled={isItemOutOfStock || isMaxReached}
                           className="w-8 h-8 flex items-center justify-center hover:bg-white rounded-lg transition text-gray-600 shadow-sm hover:text-gray-900 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                         >
@@ -242,7 +271,7 @@ const CartPage = () => {
                       {/* Remove Button */}
                       <button
                         type="button"
-                        onClick={() => removeItem(item._id)}
+                        onClick={() => removeItem(item._id, colorName)}
                         className="text-red-400 hover:text-red-600 hover:bg-red-50 p-2.5 rounded-xl transition-all cursor-pointer"
                         title="Remove item"
                       >

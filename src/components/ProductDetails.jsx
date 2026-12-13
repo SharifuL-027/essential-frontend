@@ -39,6 +39,7 @@ const ProductDetails = () => {
   const [quantity, setQuantity] = useState(1);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [activeImage, setActiveImage] = useState('');
+  const [selectedColor, setSelectedColor] = useState(null);
 
   const [zoomStyle, setZoomStyle] = useState({
     transformOrigin: 'center center',
@@ -61,6 +62,12 @@ const ProductDetails = () => {
     if (product) {
       setActiveImage(product.image || product.images?.[0] || '');
       setQuantity(1);
+
+      if (Array.isArray(product.colors) && product.colors.length > 0) {
+        setSelectedColor(product.colors[0]);
+      } else {
+        setSelectedColor(null);
+      }
       
       const wishlist = JSON.parse(localStorage.getItem('wishlist')) || [];
       const exists = wishlist.some(item => item._id === product._id);
@@ -91,7 +98,7 @@ const ProductDetails = () => {
     window.dispatchEvent(new Event('storage'));
   };
 
-  // 🔥 Strict '+' বাটন হ্যান্ডলার (স্টকের বেশি কখনোই বাড়বে না)
+  // Strict '+' বাটন হ্যান্ডলার (স্টকের বেশি কখনোই বাড়বে না)
   const handleIncreaseQty = () => {
     if (isOutOfStock) return;
     if (quantity >= availableStock) {
@@ -107,7 +114,7 @@ const ProductDetails = () => {
     setQuantity((prev) => Math.max(1, prev - 1));
   };
 
-  // Add to Cart হ্যান্ডলার
+  // Add to Cart হ্যান্ডলার (কালার ভ্যারিয়েন্টসহ)
   const handleAddToCart = () => {
     if (!product) return false;
     if (isOutOfStock) {
@@ -115,29 +122,53 @@ const ProductDetails = () => {
       return false;
     }
 
-    const cart = JSON.parse(localStorage.getItem('cart')) || [];
-    const index = cart.findIndex(item => item._id === product._id);
-    const existingQtyInCart = index > -1 ? Number(cart[index].quantity || 1) : 0;
-
-    if (existingQtyInCart + quantity > availableStock) {
-      toast.error(`Stock limit exceeded! You already have ${existingQtyInCart} in cart (Total Stock: ${availableStock}).`);
+    const hasColors = Array.isArray(product.colors) && product.colors.length > 0;
+    if (hasColors && !selectedColor) {
+      toast.error('Please select a color first!');
       return false;
     }
 
+    const cart = JSON.parse(localStorage.getItem('cart')) || [];
+    const selectedColorName = selectedColor?.name || '';
+
+    // একই প্রোডাক্টের সব কালার মিলিয়ে মোট কতটি কার্টে আছে তা চেক করা
+    const totalProductQtyInCart = cart
+      .filter(item => item._id === product._id)
+      .reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+
+    if (totalProductQtyInCart + quantity > availableStock) {
+      toast.error(`Stock limit exceeded! You already have ${totalProductQtyInCart} in cart (Total Stock: ${availableStock}).`);
+      return false;
+    }
+
+    // একই প্রোডাক্ট ও একই কালার কার্টে আগে থেকে আছে কিনা দেখা
+    const index = cart.findIndex(
+      item => item._id === product._id && (item.selectedColor?.name || '') === selectedColorName
+    );
+
     if (index > -1) {
-      cart[index].quantity = existingQtyInCart + quantity;
+      cart[index].quantity = Number(cart[index].quantity || 1) + quantity;
       cart[index].stock = availableStock;
     } else {
-      cart.push({ ...product, stock: availableStock, quantity, image: activeImage });
+      cart.push({
+        ...product,
+        stock: availableStock,
+        quantity,
+        image: activeImage,
+        selectedColor: selectedColor || null,
+      });
     }
 
     localStorage.setItem('cart', JSON.stringify(cart));
     window.dispatchEvent(new Event('storage'));
     
-    toast.success('Added to cart successfully! 🛒', {
-      style: { border: '1px solid #67e8f9', color: '#0891b2' },
-      iconTheme: { primary: '#06b6d4', secondary: '#fff' },
-    });
+    toast.success(
+      selectedColor ? `Added (${selectedColor.name}) to cart! 🛒` : 'Added to cart successfully! 🛒',
+      {
+        style: { border: '1px solid #67e8f9', color: '#0891b2' },
+        iconTheme: { primary: '#06b6d4', secondary: '#fff' },
+      }
+    );
     return true;
   };
 
@@ -191,6 +222,7 @@ const ProductDetails = () => {
   const oldPriceNum = Number(product.oldPrice) || 0;
   const discount = (oldPriceNum > priceNum) ? Math.round(((oldPriceNum - priceNum) / oldPriceNum) * 100) : 0;
   const allImages = [...new Set([product.image, ...(product.images || [])].filter(Boolean))];
+  const productColors = Array.isArray(product.colors) ? product.colors : [];
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] pt-28 pb-20 px-4 md:px-6">
@@ -240,7 +272,7 @@ const ProductDetails = () => {
                     key={index}
                     type="button"
                     onClick={() => setActiveImage(img)}
-                    className={`w-20 h-20 rounded-xl border-2 p-1 flex-shrink-0 transition-all duration-300 bg-white focus:outline-none ${
+                    className={`w-20 h-20 rounded-xl border-2 p-1 flex-shrink-0 transition-all duration-300 bg-white focus:outline-none cursor-pointer ${
                       activeImage === img 
                         ? 'border-cyan-600 shadow-md scale-105' 
                         : 'border-transparent hover:border-gray-200 opacity-70 hover:opacity-100'
@@ -289,6 +321,42 @@ const ProductDetails = () => {
                 </span>
               )}
             </div>
+
+            {/* Color Selector (যদি প্রোডাক্টে কালার থাকে) */}
+            {productColors.length > 0 && (
+              <div className="mb-6">
+                <div className="flex items-center gap-2 text-xs roboto-bold uppercase tracking-wider text-gray-500 mb-3">
+                  <span>Color:</span>
+                  <span className="text-gray-900 bg-gray-100 px-2.5 py-0.5 rounded-md">
+                    {selectedColor?.name || 'Select a color'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {productColors.map((color, index) => {
+                    const isSelected = selectedColor?.name === color.name;
+                    return (
+                      <button
+                        key={index}
+                        type="button"
+                        onClick={() => setSelectedColor(color)}
+                        title={color.name}
+                        className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs roboto-semibold transition-all cursor-pointer ${
+                          isSelected
+                            ? 'border-cyan-600 bg-cyan-50/80 text-cyan-800 ring-2 ring-cyan-600/20 shadow-sm'
+                            : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
+                        }`}
+                      >
+                        <span
+                          className="w-4 h-4 rounded-full border border-gray-300 shrink-0 shadow-inner"
+                          style={{ backgroundColor: color.hex || '#000000' }}
+                        />
+                        <span>{color.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Quick Specs */}
             {product.specifications && product.specifications.length > 0 && (

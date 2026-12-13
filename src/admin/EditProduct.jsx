@@ -1,13 +1,25 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import api from '../api/axiosConfig'; // তোমার API কনফিগ ফাইলের পাথ ঠিক করে নিও
-import { Upload, X, Loader2, ArrowLeft, Save } from 'lucide-react';
+import api from '../api/axiosConfig';
+import { Upload, X, Loader2, ArrowLeft, Save, Plus, Palette } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
 
+const PRESET_COLORS = [
+  { name: 'Black', hex: '#111827' },
+  { name: 'White', hex: '#FFFFFF' },
+  { name: 'Silver', hex: '#CBD5E1' },
+  { name: 'Gray', hex: '#6B7280' },
+  { name: 'Gold', hex: '#EAB308' },
+  { name: 'Blue', hex: '#2563EB' },
+  { name: 'Red', hex: '#DC2626' },
+  { name: 'Green', hex: '#16A34A' },
+  { name: 'Pink', hex: '#EC4899' },
+];
+
 const EditProduct = () => {
-  const { id } = useParams(); // URL থেকে প্রোডাক্টের আইডি নিচ্ছি
+  const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -21,11 +33,16 @@ const EditProduct = () => {
     brand: '',
   });
 
-  const [imageFiles, setImageFiles] = useState([]); // নতুন ছবি আপলোড করার জন্য
-  const [existingImages, setExistingImages] = useState([]); // আগের ছবিগুলো দেখানোর জন্য
+  // কালার ভ্যারিয়েন্ট স্টেটস
+  const [colors, setColors] = useState([]);
+  const [colorName, setColorName] = useState('');
+  const [colorHex, setColorHex] = useState('#000000');
+
+  const [imageFiles, setImageFiles] = useState([]);
+  const [existingImages, setExistingImages] = useState([]);
   const [uploading, setUploading] = useState(false);
 
-  // 📦 ক্যাটাগরি ফেচ করা (ড্রপডাউনের জন্য)
+  // ক্যাটাগরি ফেচ করা
   const { data: categories = [] } = useQuery({
     queryKey: ['categories'],
     queryFn: async () => {
@@ -34,7 +51,7 @@ const EditProduct = () => {
     }
   });
 
-  // 📦 নির্দিষ্ট প্রোডাক্টের ডেটা ফেচ করা
+  // নির্দিষ্ট প্রোডাক্টের ডেটা ফেচ করা
   const { data: productData, isLoading: isProductLoading } = useQuery({
     queryKey: ['product', id],
     queryFn: async () => {
@@ -43,7 +60,7 @@ const EditProduct = () => {
     }
   });
 
-  // প্রোডাক্টের ডেটা ফেচ হলে ফর্ম ফিল-আপ করা
+  // প্রোডাক্টের ডেটা ফেচ হলে ফর্ম ও কালার ফিল-আপ করা
   useEffect(() => {
     if (productData) {
       setFormData({
@@ -55,8 +72,9 @@ const EditProduct = () => {
         category: productData.category?._id || productData.category || '',
         brand: productData.brand || '',
       });
+
+      setColors(Array.isArray(productData.colors) ? productData.colors : []);
       
-      // ছবিগুলো সেট করা (String array বা image object অনুযায়ী)
       if (productData.images && productData.images.length > 0) {
         setExistingImages(productData.images);
       } else if (productData.image) {
@@ -69,6 +87,35 @@ const EditProduct = () => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  // কাস্টম কালার যোগ করা
+  const handleAddColor = () => {
+    const trimmedName = colorName.trim();
+    if (!trimmedName) return;
+
+    const exists = colors.some((c) => c.name.toLowerCase() === trimmedName.toLowerCase());
+    if (exists) {
+      toast.error(`"${trimmedName}" is already added!`);
+      return;
+    }
+
+    setColors((prev) => [...prev, { name: trimmedName, hex: colorHex }]);
+    setColorName('');
+  };
+
+  // প্রিসেট কালার টগল (থাকলে রিমুভ হবে, না থাকলে অ্যাড হবে)
+  const handleTogglePresetColor = (preset) => {
+    const exists = colors.some((c) => c.name.toLowerCase() === preset.name.toLowerCase());
+    if (exists) {
+      setColors((prev) => prev.filter((c) => c.name.toLowerCase() !== preset.name.toLowerCase()));
+    } else {
+      setColors((prev) => [...prev, preset]);
+    }
+  };
+
+  const removeColor = (indexToRemove) => {
+    setColors((prev) => prev.filter((_, i) => i !== indexToRemove));
   };
 
   // ছবি সিলেক্ট হ্যান্ডলার
@@ -87,14 +134,14 @@ const EditProduct = () => {
     setExistingImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // ☁️ Cloudinary তে ছবি আপলোড করার ফাংশন
+  // Cloudinary তে ছবি আপলোড করার ফাংশন
   const uploadImagesToCloudinary = async () => {
     if (imageFiles.length === 0) return [];
 
     setUploading(true);
     const uploadedUrls = [];
-    const uploadPreset = 'unsigned_preset'; // তোমার Cloudinary এর Unsigned Preset নাম দাও
-    const cloudName = 'dsrs8hryx'; // তোমার Cloudinary এর Cloud Name
+    const uploadPreset = 'unsigned_preset';
+    const cloudName = 'dsrs8hryx';
 
     for (const file of imageFiles) {
       const formData = new FormData();
@@ -113,7 +160,7 @@ const EditProduct = () => {
     return uploadedUrls;
   };
 
-  // 📝 প্রোডাক্ট আপডেট মিউটেশন
+  // প্রোডাক্ট আপডেট মিউটেশন
   const updateProductMutation = useMutation({
     mutationFn: async (updatedProduct) => {
       const res = await api.put(`/products/${id}`, updatedProduct);
@@ -134,13 +181,11 @@ const EditProduct = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    // ছবি আপলোড করা (যদি নতুন ছবি সিলেক্ট করা থাকে)
     let newUploadedUrls = [];
     if (imageFiles.length > 0) {
       newUploadedUrls = await uploadImagesToCloudinary();
     }
 
-    // আগের এবং নতুন ছবির URL গুলো একসাথে করা
     const finalImages = [...existingImages, ...newUploadedUrls];
 
     if (finalImages.length === 0) {
@@ -150,8 +195,9 @@ const EditProduct = () => {
 
     const updatedProductData = {
       ...formData,
-      image: finalImages[0], // মেইন ইমেজের জন্য প্রথম ছবিটা
+      image: finalImages[0],
       images: finalImages,
+      colors,
     };
 
     updateProductMutation.mutate(updatedProductData);
@@ -169,7 +215,7 @@ const EditProduct = () => {
         </Link>
         <div>
           <h2 className="text-xl font-bold text-gray-900">Edit Product</h2>
-          <p className="text-sm text-gray-500 mt-1">Update product information and pricing</p>
+          <p className="text-sm text-gray-500 mt-1">Update product information, colors and pricing</p>
         </div>
       </div>
 
@@ -231,6 +277,103 @@ const EditProduct = () => {
           </div>
         </div>
 
+        {/* Product Colors Section (Optional) */}
+        <div className="bg-gray-50/80 p-4 md:p-5 rounded-xl border border-gray-200 space-y-4">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold text-gray-700 uppercase flex items-center gap-1.5">
+              <Palette className="w-4 h-4 text-cyan-600" /> Available Colors (Optional)
+            </label>
+            {colors.length > 0 && (
+              <span className="text-xs font-semibold text-cyan-700">{colors.length} selected</span>
+            )}
+          </div>
+
+          {/* Quick Preset Swatches */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-gray-500 mr-1">Quick Select:</span>
+            {PRESET_COLORS.map((preset) => {
+              const isSelected = colors.some((c) => c.name.toLowerCase() === preset.name.toLowerCase());
+              return (
+                <button
+                  key={preset.name}
+                  type="button"
+                  onClick={() => handleTogglePresetColor(preset)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-cyan-50 border-cyan-600 text-cyan-800 shadow-sm'
+                      : 'bg-white border-gray-200 text-gray-700 hover:border-cyan-400'
+                  }`}
+                >
+                  <span
+                    className="w-3.5 h-3.5 rounded-full border border-gray-300 shrink-0"
+                    style={{ backgroundColor: preset.hex }}
+                  />
+                  {preset.name}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Custom Color Picker + Name Input */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div className="flex items-center gap-2.5 flex-1">
+              <input
+                type="color"
+                value={colorHex}
+                onChange={(e) => setColorHex(e.target.value)}
+                title="Choose custom color"
+                className="w-12 h-11 p-1 bg-white border border-gray-200 rounded-xl cursor-pointer shrink-0"
+              />
+              <input
+                type="text"
+                value={colorName}
+                onChange={(e) => setColorName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddColor();
+                  }
+                }}
+                placeholder="Custom color name (e.g. Midnight Blue)"
+                className="flex-1 p-3 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-cyan-500 transition-colors"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleAddColor}
+              className="bg-cyan-600 text-white px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-cyan-700 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" /> Add Color
+            </button>
+          </div>
+
+          {/* Added Colors Preview Badges */}
+          {colors.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-200/80">
+              {colors.map((c, index) => (
+                <div
+                  key={index}
+                  className="inline-flex items-center gap-2 bg-white border border-gray-200 px-3 py-1.5 rounded-full text-xs font-bold text-gray-800 shadow-sm"
+                >
+                  <span
+                    className="w-4 h-4 rounded-full border border-gray-300 shrink-0"
+                    style={{ backgroundColor: c.hex }}
+                  />
+                  <span>{c.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeColor(index)}
+                    title="Remove color"
+                    className="text-gray-400 hover:text-red-500 transition-colors ml-0.5 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="pt-2">
           <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Product Description *</label>
           <textarea 
@@ -250,7 +393,7 @@ const EditProduct = () => {
                 <img src={url} alt="product" className="w-full h-full object-cover" />
                 <button 
                   type="button" onClick={() => removeExistingImage(index)}
-                  className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                 >
                   <X className="w-6 h-6 text-white bg-red-500 rounded-full p-1" />
                 </button>
@@ -263,7 +406,7 @@ const EditProduct = () => {
                 <img src={URL.createObjectURL(file)} alt="preview" className="w-full h-full object-cover" />
                 <button 
                   type="button" onClick={() => removeNewImage(index)}
-                  className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                 >
                   <X className="w-6 h-6 text-white bg-red-500 rounded-full p-1" />
                 </button>
@@ -285,7 +428,7 @@ const EditProduct = () => {
           <button 
             type="submit" 
             disabled={updateProductMutation.isPending || uploading}
-            className="flex items-center gap-2 bg-cyan-600 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-cyan-600/20 hover:bg-cyan-700 hover:shadow-cyan-600/40 transition-all disabled:opacity-70 text-sm"
+            className="flex items-center gap-2 bg-cyan-600 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-cyan-600/20 hover:bg-cyan-700 hover:shadow-cyan-600/40 transition-all disabled:opacity-70 text-sm cursor-pointer"
           >
             {updateProductMutation.isPending || uploading ? (
               <><Loader2 className="w-4 h-4 animate-spin" /> Saving Changes...</>

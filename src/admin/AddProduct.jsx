@@ -3,7 +3,19 @@ import api from '../api/axiosConfig';
 import { useState, useRef } from 'react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
-import { Plus, Trash2, Loader2, UploadCloud, Wand2, X } from 'lucide-react';
+import { Plus, Trash2, Loader2, UploadCloud, Wand2, X, Palette } from 'lucide-react';
+
+const PRESET_COLORS = [
+  { name: 'Black', hex: '#111827' },
+  { name: 'White', hex: '#FFFFFF' },
+  { name: 'Silver', hex: '#CBD5E1' },
+  { name: 'Gray', hex: '#6B7280' },
+  { name: 'Gold', hex: '#EAB308' },
+  { name: 'Blue', hex: '#2563EB' },
+  { name: 'Red', hex: '#DC2626' },
+  { name: 'Green', hex: '#16A34A' },
+  { name: 'Pink', hex: '#EC4899' },
+];
 
 const AddProduct = () => {
   const [loading, setLoading] = useState(false);
@@ -14,9 +26,14 @@ const AddProduct = () => {
     name: '', price: '', oldPrice: '', stock: '', category: '', brand: '',
   });
 
-  // 🔥 মাল্টিপল ইমেজ স্টেট (২ থেকে ৮টি)
+  // মাল্টিপল ইমেজ স্টেট (২ থেকে ৮টি)
   const [imageFiles, setImageFiles] = useState([]);
   const [imagePreviews, setImagePreviews] = useState([]);
+
+  // কালার ভ্যারিয়েন্ট স্টেটস (Optional)
+  const [colors, setColors] = useState([]);
+  const [colorName, setColorName] = useState('');
+  const [colorHex, setColorHex] = useState('#000000');
 
   const [description, setDescription] = useState('');
   
@@ -31,7 +48,7 @@ const AddProduct = () => {
 
   const handleInputChange = (e) => setProductData({ ...productData, [e.target.name]: e.target.value });
 
-  // 🔥 মাল্টিপল ইমেজ সিলেক্ট করার লজিক
+  // মাল্টিপল ইমেজ সিলেক্ট করার লজিক
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
     
@@ -50,6 +67,35 @@ const AddProduct = () => {
     setImagePreviews(imagePreviews.filter((_, index) => index !== indexToRemove));
   };
 
+  // কাস্টম কালার যোগ করা
+  const handleAddColor = () => {
+    const trimmedName = colorName.trim();
+    if (!trimmedName) return;
+
+    const exists = colors.some((c) => c.name.toLowerCase() === trimmedName.toLowerCase());
+    if (exists) {
+      alert(`"${trimmedName}" is already added!`);
+      return;
+    }
+
+    setColors([...colors, { name: trimmedName, hex: colorHex }]);
+    setColorName('');
+  };
+
+  // প্রিসেট কালার টগল (থাকলে রিমুভ হবে, না থাকলে অ্যাড হবে)
+  const handleTogglePresetColor = (preset) => {
+    const exists = colors.some((c) => c.name.toLowerCase() === preset.name.toLowerCase());
+    if (exists) {
+      setColors(colors.filter((c) => c.name.toLowerCase() !== preset.name.toLowerCase()));
+    } else {
+      setColors([...colors, preset]);
+    }
+  };
+
+  const removeColor = (indexToRemove) => {
+    setColors(colors.filter((_, index) => index !== indexToRemove));
+  };
+
   // স্পেসিফিকেশন হ্যান্ডলার
   const handleSpecChange = (index, field, value) => {
     const newSpecs = [...specifications];
@@ -63,7 +109,7 @@ const AddProduct = () => {
     setSpecifications(newSpecs);
   };
 
-  // 🔥 AI থেকে পেস্ট করা টেক্সট অটো-পার্স করার এক্সট্রা স্মার্ট লজিক!
+  // AI থেকে পেস্ট করা টেক্সট অটো-পার্স করার লজিক
   const handleAiParse = () => {
     if (!aiText.trim()) return;
     
@@ -127,7 +173,7 @@ const AddProduct = () => {
     try {
       const uploadedUrls = [];
 
-      // 🔥 সবগুলো ছবি একটা একটা করে ক্লাউডনারিতে আপলোড করা
+      // সবগুলো ছবি একটা একটা করে ক্লাউডনারিতে আপলোড করা
       for (const file of imageFiles) {
         const formData = new FormData();
         formData.append('image', file);
@@ -143,6 +189,7 @@ const AddProduct = () => {
         ...productData,
         image: uploadedUrls[0], // প্রথম ছবিটা মেইন কভার হিসেবে থাকবে
         images: uploadedUrls,   // সব ছবির লিস্ট গ্যালারির জন্য
+        colors,                 // কালার ভ্যারিয়েন্ট লিস্ট
         description,
         specifications: specifications.filter(spec => spec.name !== '' && spec.value !== ''),
         slug: productData.name.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, ''),
@@ -150,12 +197,17 @@ const AddProduct = () => {
 
       await api.post(`/products`, finalData);
       
-      setMessage('Product added successfully with multiple images! 🎉');
+      setMessage('Product added successfully! 🎉');
       setLoading(false);
       
       // ফর্ম রিসেট
       setProductData({ name: '', price: '', oldPrice: '', stock: '', category: '', brand: '' });
-      setImageFiles([]); setImagePreviews([]); setDescription('');
+      setImageFiles([]);
+      setImagePreviews([]);
+      setColors([]);
+      setColorName('');
+      setColorHex('#000000');
+      setDescription('');
       setSpecifications([{ name: '', value: '' }]);
       if (fileInputRef.current) fileInputRef.current.value = '';
       
@@ -210,7 +262,7 @@ const AddProduct = () => {
             </div>
           </div>
 
-          {/* 🔥 Multiple Image Upload Section */}
+          {/* Multiple Image Upload Section */}
           <div className="bg-cyan-50/50 p-4 md:p-5 rounded-xl border border-cyan-100">
             <label className="block text-xs font-bold text-gray-700 uppercase mb-3">Product Images (Min: 2, Max: 8) *</label>
             <input 
@@ -224,10 +276,107 @@ const AddProduct = () => {
                 {imagePreviews.map((src, index) => (
                   <div key={index} className="relative w-16 h-16 sm:w-20 sm:h-20 group border border-gray-200 rounded-lg bg-white p-1">
                     <img src={src} alt="Preview" className="w-full h-full object-cover rounded-md" />
-                    <button type="button" onClick={() => removeImage(index)} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity shadow-sm">
+                    <button type="button" onClick={() => removeImage(index)} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity shadow-sm cursor-pointer">
                       <X className="w-3 h-3" />
                     </button>
                     {index === 0 && <span className="absolute bottom-0 left-0 bg-cyan-600/90 text-white text-[9px] font-bold w-full text-center py-0.5 rounded-b-md">Cover</span>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Product Colors Section (Optional) */}
+          <div className="bg-gray-50/80 p-4 md:p-5 rounded-xl border border-gray-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-gray-700 uppercase flex items-center gap-1.5">
+                <Palette className="w-4 h-4 text-cyan-600" /> Available Colors (Optional)
+              </label>
+              {colors.length > 0 && (
+                <span className="text-xs font-semibold text-cyan-700">{colors.length} selected</span>
+              )}
+            </div>
+
+            {/* Quick Preset Swatches */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-gray-500 mr-1">Quick Select:</span>
+              {PRESET_COLORS.map((preset) => {
+                const isSelected = colors.some((c) => c.name.toLowerCase() === preset.name.toLowerCase());
+                return (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    onClick={() => handleTogglePresetColor(preset)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-cyan-50 border-cyan-600 text-cyan-800 shadow-sm'
+                        : 'bg-white border-gray-200 text-gray-700 hover:border-cyan-400'
+                    }`}
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-gray-300 shrink-0"
+                      style={{ backgroundColor: preset.hex }}
+                    />
+                    {preset.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Custom Color Picker + Name Input */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div className="flex items-center gap-2.5 flex-1">
+                <input
+                  type="color"
+                  value={colorHex}
+                  onChange={(e) => setColorHex(e.target.value)}
+                  title="Choose custom color"
+                  className="w-12 h-11 p-1 bg-white border border-gray-200 rounded-xl cursor-pointer shrink-0"
+                />
+                <input
+                  type="text"
+                  value={colorName}
+                  onChange={(e) => setColorName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddColor();
+                    }
+                  }}
+                  placeholder="Custom color name (e.g. Midnight Blue)"
+                  className="flex-1 p-3 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleAddColor}
+                className="bg-cyan-600 text-white px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-cyan-700 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <Plus className="w-4 h-4" /> Add Color
+              </button>
+            </div>
+
+            {/* Added Colors Preview Badges */}
+            {colors.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-200/80">
+                {colors.map((c, index) => (
+                  <div
+                    key={index}
+                    className="inline-flex items-center gap-2 bg-white border border-gray-200 px-3 py-1.5 rounded-full text-xs font-bold text-gray-800 shadow-sm"
+                  >
+                    <span
+                      className="w-4 h-4 rounded-full border border-gray-300 shrink-0"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                    <span>{c.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeColor(index)}
+                      title="Remove color"
+                      className="text-gray-400 hover:text-red-500 transition-colors ml-0.5 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -242,11 +391,11 @@ const AddProduct = () => {
             </div>
           </div>
 
-          {/* 🔥 Dynamic Specifications + AI Paste */}
+          {/* Dynamic Specifications + AI Paste */}
           <div className="pt-6 border-t border-gray-100 mt-10">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 gap-3">
               <label className="block text-xs font-bold text-gray-600 uppercase">Specifications</label>
-              <button type="button" onClick={addSpecRow} className="text-xs font-bold bg-cyan-50 text-cyan-700 border border-cyan-200 px-4 py-2 rounded-lg flex items-center gap-1.5 hover:bg-cyan-100 transition-colors w-full sm:w-auto justify-center">
+              <button type="button" onClick={addSpecRow} className="text-xs font-bold bg-cyan-50 text-cyan-700 border border-cyan-200 px-4 py-2 rounded-lg flex items-center gap-1.5 hover:bg-cyan-100 transition-colors w-full sm:w-auto justify-center cursor-pointer">
                 <Plus className="w-4 h-4" /> Add Row
               </button>
             </div>
@@ -262,7 +411,7 @@ const AddProduct = () => {
                   value={aiText} onChange={(e) => setAiText(e.target.value)}
                   className="flex-1 p-3 text-sm bg-white border border-gray-200 rounded-lg outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all resize-none" 
                 />
-                <button type="button" onClick={handleAiParse} className="bg-gray-800 text-white px-6 py-3 rounded-lg text-sm font-bold hover:bg-gray-900 transition-colors w-full sm:w-auto flex-shrink-0 flex items-center justify-center">
+                <button type="button" onClick={handleAiParse} className="bg-gray-800 text-white px-6 py-3 rounded-lg text-sm font-bold hover:bg-gray-900 transition-colors w-full sm:w-auto flex-shrink-0 flex items-center justify-center cursor-pointer">
                   Generate
                 </button>
               </div>
@@ -274,7 +423,7 @@ const AddProduct = () => {
                 <div key={index} className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center bg-gray-50 p-3 sm:p-0 sm:bg-transparent rounded-xl border border-gray-100 sm:border-none">
                   <input type="text" placeholder="e.g. RAM" value={spec.name} onChange={(e) => handleSpecChange(index, 'name', e.target.value)} className="flex-1 p-3 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all" />
                   <input type="text" placeholder="e.g. 8GB" value={spec.value} onChange={(e) => handleSpecChange(index, 'value', e.target.value)} className="flex-1 p-3 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all" />
-                  <button type="button" onClick={() => removeSpecRow(index)} className="w-full sm:w-auto p-3 text-red-500 bg-red-50 sm:bg-transparent hover:bg-red-100 sm:hover:bg-red-50 rounded-lg flex items-center justify-center gap-2 transition-colors border border-red-100 sm:border-transparent">
+                  <button type="button" onClick={() => removeSpecRow(index)} className="w-full sm:w-auto p-3 text-red-500 bg-red-50 sm:bg-transparent hover:bg-red-100 sm:hover:bg-red-50 rounded-lg flex items-center justify-center gap-2 transition-colors border border-red-100 sm:border-transparent cursor-pointer">
                     <Trash2 className="w-4 h-4" /> <span className="sm:hidden text-xs font-bold">Remove</span>
                   </button>
                 </div>
@@ -284,7 +433,7 @@ const AddProduct = () => {
 
           {/* Submit Button */}
           <div className="pt-8 border-t border-gray-100">
-            <button type="submit" disabled={loading} className="w-full bg-cyan-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-cyan-600/20 hover:shadow-cyan-600/40 hover:bg-cyan-700 transition-all flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed text-sm uppercase tracking-wider">
+            <button type="submit" disabled={loading} className="w-full bg-cyan-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-cyan-600/20 hover:shadow-cyan-600/40 hover:bg-cyan-700 transition-all flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed text-sm uppercase tracking-wider cursor-pointer">
               {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <UploadCloud className="w-5 h-5" />}
               {loading ? 'Uploading & Saving...' : 'Publish Product'}
             </button>

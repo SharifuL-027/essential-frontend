@@ -22,7 +22,7 @@ const CheckoutPage = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   
-  // 🔥 অর্ডার কনফার্ম হওয়ার পর সরাসরি Invoice.jsx ওপেন করার স্টেট
+  // অর্ডার কনফার্ম হওয়ার পর সরাসরি Invoice.jsx ওপেন করার স্টেট
   const [confirmedOrder, setConfirmedOrder] = useState(null);
 
   const [deliverySettings, setDeliverySettings] = useState({ insideDhaka: 60, outsideDhaka: 120 });
@@ -40,7 +40,6 @@ const CheckoutPage = () => {
 
   useEffect(() => {
     const savedCart = JSON.parse(localStorage.getItem('cart')) || [];
-    // ইনভয়েস ওপেন থাকা অবস্থায় যেন কার্ট খালি দেখে /cart এ না পাঠায়
     if (savedCart.length === 0 && !confirmedOrder) {
       navigate('/cart');
     }
@@ -88,7 +87,9 @@ const CheckoutPage = () => {
         name: item.name,
         image: item.image,
         price: item.price,
-        qty: item.quantity || 1
+        qty: item.quantity || 1,
+        color: item.selectedColor?.name || '',
+        selectedColor: item.selectedColor || null,
       })),
       shippingAddress: {
         name: formData.name,
@@ -108,7 +109,7 @@ const CheckoutPage = () => {
     try {
       const res = await api.post('/orders', orderData);
       
-      // 🔊 Single sound play hobe checkout complete hole
+      // Single sound play hobe checkout complete hole
       playOrderSuccessSound();
 
       const newOrder = res.data?.data || res.data;
@@ -129,7 +130,7 @@ const CheckoutPage = () => {
         localStorage.setItem('guestOrders', JSON.stringify(guestOrders));
       }
 
-      // 🔥 প্রথমে confirmedOrder সেট করি, তারপর কার্ট ক্লিয়ার করি
+      // প্রথমে confirmedOrder সেট করি, তারপর কার্ট ক্লিয়ার করি
       setConfirmedOrder(orderToSave);
       localStorage.removeItem('cart');
       window.dispatchEvent(new Event('storage'));
@@ -289,15 +290,26 @@ const CheckoutPage = () => {
               
               <div className="space-y-3 max-h-60 overflow-y-auto mb-4 pr-1 custom-scrollbar">
                 {cartItems.map((item) => (
-                  <div key={item._id} className="flex items-center justify-between gap-3 text-sm">
+                  <div key={`${item._id}-${item.selectedColor?.name || 'default'}`} className="flex items-center justify-between gap-3 text-sm">
                     <div className="flex items-center gap-3">
-                      <img src={item.image} alt={item.name} className="w-12 h-12 rounded-lg object-cover border border-gray-100" />
+                      <img src={item.image} alt={item.name} className="w-12 h-12 rounded-lg object-cover border border-gray-100 shrink-0" />
                       <div>
                         <p className="font-bold text-gray-800 line-clamp-1">{item.name}</p>
-                        <p className="text-xs text-gray-500">Qty: {item.quantity || 1}</p>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                          <span className="text-xs text-gray-500">Qty: {item.quantity || 1}</span>
+                          {item.selectedColor?.name && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">
+                              <span
+                                className="w-2.5 h-2.5 rounded-full border border-gray-300"
+                                style={{ backgroundColor: item.selectedColor.hex || '#000000' }}
+                              />
+                              {item.selectedColor.name}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <span className="font-bold text-gray-900">৳ {item.price * (item.quantity || 1)}</span>
+                    <span className="font-bold text-gray-900 shrink-0">৳ {item.price * (item.quantity || 1)}</span>
                   </div>
                 ))}
               </div>
@@ -346,16 +358,16 @@ const CheckoutPage = () => {
         </form>
       </div>
 
-      {/* 🔥 অর্ডার কনফার্ম হওয়ার সাথে সাথেই তোমার Invoice.jsx ওপেন হবে */}
+      {/* অর্ডার কনফার্ম হওয়ার সাথে সাথেই Invoice.jsx ওপেন হবে */}
       {confirmedOrder && (
         <Invoice 
           order={confirmedOrder} 
           autoOpen={true} 
           onClose={() => {
-  setConfirmedOrder(null);
-  const isLoggedIn = Boolean(localStorage.getItem('user'));
-  navigate(isLoggedIn ? '/account' : '/track-order');
-}} 
+            setConfirmedOrder(null);
+            const isLoggedIn = Boolean(localStorage.getItem('user'));
+            navigate(isLoggedIn ? '/account' : '/track-order');
+          }} 
         />
       )}
 
