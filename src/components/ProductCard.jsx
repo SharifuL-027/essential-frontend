@@ -52,7 +52,7 @@ const ProductCard = ({ product }) => {
   const addItemToCart = (chosenColor = null, qtyToAdd = 1) => {
     const cart = JSON.parse(localStorage.getItem('cart')) || [];
 
-    // এই প্রোডাক্টের সব কালার মিলিয়ে কার্টে মোট কতটি আছে
+    // এই প্রোডাক্টের সব কালার মিলিয়ে কার্টে মোট কতটি আছে
     const totalProductQtyInCart = cart
       .filter((item) => item._id === product._id)
       .reduce((sum, item) => sum + Number(item.quantity || 1), 0);
@@ -181,8 +181,8 @@ const ProductCard = ({ product }) => {
             />
           </Link>
 
-          {/* Top Left Badges */}
-          <div className="absolute top-2 left-2 md:top-4 md:left-4 flex flex-col gap-1 z-10 pointer-events-none">
+          {/* Top Left Badges (আরও বাম দিকে সরানো হয়েছে) */}
+          <div className="absolute top-2 left-1 md:top-3 md:left-1.5 flex flex-col gap-1 z-10 pointer-events-none">
             {isOutOfStock && (
               <span className="bg-red-600 text-white text-[9px] md:text-[11px] roboto-bold px-1.5 md:px-2 py-0.5 md:py-1 shadow-sm uppercase tracking-wider rounded-sm w-max">
                 Out of Stock
