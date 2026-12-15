@@ -4,9 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/axiosConfig';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
-import { Upload, X, Loader2, ArrowLeft, Save, Plus, Palette } from 'lucide-react';
+import { Upload, X, Loader2, ArrowLeft, Save, Plus, Palette, Trash2, Wand2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import axios from 'axios';
 
 const PRESET_COLORS = [
   { name: 'Black', hex: '#111827' },
@@ -40,6 +39,10 @@ const EditProduct = () => {
   const [colorName, setColorName] = useState('');
   const [colorHex, setColorHex] = useState('#000000');
 
+  // স্পেসিফিকেশন ও AI পেস্ট স্টেটস
+  const [specifications, setSpecifications] = useState([{ name: '', value: '' }]);
+  const [aiText, setAiText] = useState('');
+
   const [imageFiles, setImageFiles] = useState([]);
   const [existingImages, setExistingImages] = useState([]);
   const [uploading, setUploading] = useState(false);
@@ -62,7 +65,7 @@ const EditProduct = () => {
     }
   });
 
-  // প্রোডাক্টের ডেটা ফেচ হলে ফর্ম ও কালার ফিল-আপ করা
+  // প্রোডাক্টের ডেটা ফেচ হলে ফর্ম, কালার ও স্পেসিফিকেশন ফিল-আপ করা
   useEffect(() => {
     if (productData) {
       setFormData({
@@ -76,7 +79,18 @@ const EditProduct = () => {
       });
 
       setColors(Array.isArray(productData.colors) ? productData.colors : []);
-      
+
+      if (Array.isArray(productData.specifications) && productData.specifications.length > 0) {
+        setSpecifications(
+          productData.specifications.map((spec) => ({
+            name: spec.name || '',
+            value: spec.value || '',
+          }))
+        );
+      } else {
+        setSpecifications([{ name: '', value: '' }]);
+      }
+
       if (productData.images && productData.images.length > 0) {
         setExistingImages(productData.images);
       } else if (productData.image) {
@@ -106,7 +120,7 @@ const EditProduct = () => {
     setColorName('');
   };
 
-  // প্রিসেট কালার টগল (থাকলে রিমুভ হবে, না থাকলে অ্যাড হবে)
+  // প্রিসেট কালার টগল
   const handleTogglePresetColor = (preset) => {
     const exists = colors.some((c) => c.name.toLowerCase() === preset.name.toLowerCase());
     if (exists) {
@@ -120,46 +134,123 @@ const EditProduct = () => {
     setColors((prev) => prev.filter((_, i) => i !== indexToRemove));
   };
 
+  // স্পেসিফিকেশন হ্যান্ডলার
+  const handleSpecChange = (index, field, value) => {
+    const updatedSpecs = [...specifications];
+    updatedSpecs[index][field] = value;
+    setSpecifications(updatedSpecs);
+  };
+
+  const addSpecRow = () => {
+    setSpecifications((prev) => [...prev, { name: '', value: '' }]);
+  };
+
+  const removeSpecRow = (index) => {
+    setSpecifications((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // AI থেকে পেস্ট করা টেক্সট অটো-পার্স করার লজিক
+  const handleAiParse = () => {
+    if (!aiText.trim()) return;
+
+    const cleanText = aiText.replace(/\*/g, '');
+    const lines = cleanText.split('\n');
+    const parsedSpecs = [];
+
+    lines.forEach((line) => {
+      let currentLine = line.trim();
+      if (!currentLine) return;
+
+      currentLine = currentLine.replace(/^[-•\d\.]+\s+/, '').trim();
+
+      let name = '';
+      let value = '';
+
+      if (currentLine.includes(':')) {
+        const parts = currentLine.split(':');
+        name = parts.shift().trim();
+        value = parts.join(':').trim();
+      } else if (currentLine.includes(' - ')) {
+        const parts = currentLine.split(' - ');
+        name = parts.shift().trim();
+        value = parts.join(' - ').trim();
+      } else {
+        const parts = currentLine.split(/\s{2,}|\t+/);
+        if (parts.length >= 2) {
+          name = parts.shift().trim();
+          value = parts.join(' ').trim();
+        }
+      }
+
+      if (name && value) {
+        parsedSpecs.push({ name, value });
+      }
+    });
+
+    if (parsedSpecs.length > 0) {
+      const existingSpecs = specifications.filter(
+        (spec) => spec.name.trim() !== '' || spec.value.trim() !== ''
+      );
+      setSpecifications([...existingSpecs, ...parsedSpecs]);
+      setAiText('');
+      toast.success(`${parsedSpecs.length} Specifications generated!`);
+    } else {
+      toast.error("Couldn't parse text. Use 'Key: Value' or 'Key - Value' format.");
+    }
+  };
+
   // ছবি সিলেক্ট হ্যান্ডলার
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
+    if (existingImages.length + imageFiles.length + files.length > 8) {
+      toast.error('You can have a maximum of 8 images!');
+      return;
+    }
     setImageFiles((prev) => [...prev, ...files]);
   };
 
-  // নতুন সিলেক্ট করা ছবি রিমুভ হ্যান্ডলার
   const removeNewImage = (index) => {
     setImageFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // আগের ছবি রিমুভ হ্যান্ডলার
   const removeExistingImage = (index) => {
     setExistingImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Cloudinary তে ছবি আপলোড করার ফাংশন
-  const uploadImagesToCloudinary = async () => {
+  // ব্যাকএন্ডের /upload রাউটের মাধ্যমে ছবি আপলোড
+  const uploadNewImages = async () => {
     if (imageFiles.length === 0) return [];
 
     setUploading(true);
     const uploadedUrls = [];
-    const uploadPreset = 'unsigned_preset';
-    const cloudName = 'dsrs8hryx';
 
-    for (const file of imageFiles) {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('upload_preset', uploadPreset);
+    try {
+      for (const file of imageFiles) {
+        const uploadData = new FormData();
+        uploadData.append('image', file);
 
-      try {
-        const res = await axios.post(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, formData);
-        uploadedUrls.push(res.data.secure_url);
-      } catch (error) {
-        console.error("Image upload failed:", error);
-        toast.error("Failed to upload some images");
+        const uploadRes = await api.post('/upload', uploadData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+
+        const url =
+          uploadRes.data.image ||
+          uploadRes.data.url ||
+          uploadRes.data.secure_url ||
+          uploadRes.data;
+
+        if (url && typeof url === 'string') {
+          uploadedUrls.push(url);
+        }
       }
+      return uploadedUrls;
+    } catch (error) {
+      console.error('Image upload failed:', error);
+      toast.error(error.response?.data?.message || 'Failed to upload new images!');
+      return null;
+    } finally {
+      setUploading(false);
     }
-    setUploading(false);
-    return uploadedUrls;
   };
 
   // প্রোডাক্ট আপডেট মিউটেশন
@@ -187,10 +278,11 @@ const EditProduct = () => {
       toast.error('Please provide a product description');
       return;
     }
-    
+
     let newUploadedUrls = [];
     if (imageFiles.length > 0) {
-      newUploadedUrls = await uploadImagesToCloudinary();
+      newUploadedUrls = await uploadNewImages();
+      if (newUploadedUrls === null) return;
     }
 
     const finalImages = [...existingImages, ...newUploadedUrls];
@@ -200,17 +292,28 @@ const EditProduct = () => {
       return;
     }
 
+    const cleanedSpecs = specifications.filter(
+      (spec) => spec.name.trim() !== '' && spec.value.trim() !== ''
+    );
+
     const updatedProductData = {
       ...formData,
       image: finalImages[0],
       images: finalImages,
       colors,
+      specifications: cleanedSpecs,
     };
 
     updateProductMutation.mutate(updatedProductData);
   };
 
-  if (isProductLoading) return <div className="flex h-[60vh] items-center justify-center"><Loader2 className="w-10 h-10 text-cyan-600 animate-spin" /></div>;
+  if (isProductLoading) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center">
+        <Loader2 className="w-10 h-10 text-cyan-600 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden my-6">
@@ -222,7 +325,7 @@ const EditProduct = () => {
         </Link>
         <div>
           <h2 className="text-xl font-bold text-gray-900">Edit Product</h2>
-          <p className="text-sm text-gray-500 mt-1">Update product information, colors and pricing</p>
+          <p className="text-sm text-gray-500 mt-1">Update product information, colors, specifications and pricing</p>
         </div>
       </div>
 
@@ -391,6 +494,75 @@ const EditProduct = () => {
               onChange={(value) => setFormData((prev) => ({ ...prev, description: value }))}
               className="h-full rounded-lg bg-white"
             />
+          </div>
+        </div>
+
+        {/* Dynamic Specifications + AI Paste */}
+        <div className="pt-6 border-t border-gray-100 mt-10">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 gap-3">
+            <label className="block text-xs font-bold text-gray-600 uppercase">Specifications</label>
+            <button
+              type="button"
+              onClick={addSpecRow}
+              className="text-xs font-bold bg-cyan-50 text-cyan-700 border border-cyan-200 px-4 py-2 rounded-lg flex items-center gap-1.5 hover:bg-cyan-100 transition-colors w-full sm:w-auto justify-center cursor-pointer"
+            >
+              <Plus className="w-4 h-4" /> Add Row
+            </button>
+          </div>
+
+          {/* AI Paste Box */}
+          <div className="mb-6 bg-gray-50/50 p-4 rounded-xl border border-gray-200">
+            <label className="text-[11px] font-bold text-gray-500 uppercase mb-2 flex items-center gap-1.5">
+              <Wand2 className="w-3.5 h-3.5 text-cyan-600" /> Auto-fill from AI (Format: Key : Value)
+            </label>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <textarea
+                rows="2"
+                placeholder="Paste specs from ChatGPT here... e.g.&#10;RAM: 8GB&#10;Battery: 5000mAh"
+                value={aiText}
+                onChange={(e) => setAiText(e.target.value)}
+                className="flex-1 p-3 text-sm bg-white border border-gray-200 rounded-lg outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all resize-none"
+              />
+              <button
+                type="button"
+                onClick={handleAiParse}
+                className="bg-gray-800 text-white px-6 py-3 rounded-lg text-sm font-bold hover:bg-gray-900 transition-colors w-full sm:w-auto shrink-0 flex items-center justify-center cursor-pointer"
+              >
+                Generate
+              </button>
+            </div>
+          </div>
+
+          {/* Specs Rows */}
+          <div className="space-y-3">
+            {specifications.map((spec, index) => (
+              <div
+                key={index}
+                className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center bg-gray-50 p-3 sm:p-0 sm:bg-transparent rounded-xl border border-gray-100 sm:border-none"
+              >
+                <input
+                  type="text"
+                  placeholder="e.g. RAM"
+                  value={spec.name}
+                  onChange={(e) => handleSpecChange(index, 'name', e.target.value)}
+                  className="flex-1 p-3 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
+                />
+                <input
+                  type="text"
+                  placeholder="e.g. 8GB"
+                  value={spec.value}
+                  onChange={(e) => handleSpecChange(index, 'value', e.target.value)}
+                  className="flex-1 p-3 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeSpecRow(index)}
+                  className="w-full sm:w-auto p-3 text-red-500 bg-red-50 sm:bg-transparent hover:bg-red-100 sm:hover:bg-red-50 rounded-lg flex items-center justify-center gap-2 transition-colors border border-red-100 sm:border-transparent cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" /> <span className="sm:hidden text-xs font-bold">Remove</span>
+                </button>
+              </div>
+            ))}
           </div>
         </div>
 
