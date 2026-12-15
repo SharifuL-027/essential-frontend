@@ -232,7 +232,7 @@ const ProductCard = ({ product }) => {
         {/* --- Product Details --- */}
         <div className="text-center px-1 md:px-2">
           <Link to={`/product/${product._id}`}>
-            <h3 className="text-gray-800 roboto-semibold text-[12px] sm:text-[13px] md:text-[14px] leading-snug line-clamp-2 md:truncate hover:text-cyan-600 transition-colors min-h-[36px] md:min-h-auto">
+            <h3 className="text-gray-800 roboto-semibold text-[12px] sm:text-[13px] md:text-[14px] leading-snug line-clamp-2 md:truncate hover:text-cyan-600 transition-colors min-h-9 md:min-h-auto">
               {product.name}
             </h3>
           </Link>
