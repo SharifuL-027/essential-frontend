@@ -2,74 +2,172 @@ import { useQuery } from '@tanstack/react-query';
 import api from '../../api/axiosConfig'; 
 import Hero from '../Hero/Hero'; 
 import ProductCard from '../ProductCard'; 
-import { Loader2, Filter, X, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, Filter, X, Search, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import BrandMarquee from '../BrandMarquee';
 
-// দুই কর্নারে কার্ডের বাইরে Left-Right অ্যারোসহ CategorySlider কম্পোনেন্ট
-const CategorySlider = ({ title, products }) => {
+// দুই কর্নারে বড় Left-Right অ্যারো, Ping-Pong Auto Scroll ও View All বাটনসহ CategorySlider
+const CategorySlider = ({ category, title, products }) => {
   const scrollRef = useRef(null);
+  const directionRef = useRef(1); // 1 = বাম থেকে ডানে, -1 = ডান থেকে বামে
+  const scrollPosRef = useRef(0);
+  const isPausedRef = useRef(false);
+  const resumeTimeoutRef = useRef(null);
+
+  const categorySlug = useMemo(() => {
+    if (category?.slug) return category.slug;
+    return (title || '')
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, '-')
+      .replace(/[^\w-]+/g, '');
+  }, [category, title]);
+
+  // Continuous Ping-Pong Auto Scroll (Left -> Right, শেষে গেলে Right -> Left)
+  useEffect(() => {
+    if (!products || products.length === 0) return;
+
+    let animationFrameId;
+    const speed = 0.65;
+
+    const step = () => {
+      const el = scrollRef.current;
+      if (el && !isPausedRef.current) {
+        const maxScroll = el.scrollWidth - el.clientWidth;
+
+        if (maxScroll > 2) {
+          scrollPosRef.current += directionRef.current * speed;
+
+          if (scrollPosRef.current >= maxScroll) {
+            scrollPosRef.current = maxScroll;
+            directionRef.current = -1;
+          } else if (scrollPosRef.current <= 0) {
+            scrollPosRef.current = 0;
+            directionRef.current = 1;
+          }
+
+          el.scrollLeft = scrollPosRef.current;
+        }
+      }
+      animationFrameId = requestAnimationFrame(step);
+    };
+
+    animationFrameId = requestAnimationFrame(step);
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
+    };
+  }, [products]);
 
   const scroll = (direction) => {
-    if (scrollRef.current) {
-      const containerWidth = scrollRef.current.clientWidth;
-      const scrollAmount = direction === 'left' ? -containerWidth : containerWidth;
-      scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-    }
+    const el = scrollRef.current;
+    if (!el) return;
+
+    isPausedRef.current = true;
+    const dirNum = direction === 'left' ? -1 : 1;
+    const containerWidth = el.clientWidth;
+    const targetPos = Math.max(
+      0,
+      Math.min(el.scrollWidth - containerWidth, el.scrollLeft + dirNum * containerWidth)
+    );
+
+    el.scrollTo({ left: targetPos, behavior: 'smooth' });
+    scrollPosRef.current = targetPos;
+    directionRef.current = dirNum;
+
+    if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
+    resumeTimeoutRef.current = setTimeout(() => {
+      if (scrollRef.current) {
+        scrollPosRef.current = scrollRef.current.scrollLeft;
+      }
+      isPausedRef.current = false;
+    }, 1500);
+  };
+
+  const handleTouchEnd = () => {
+    if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
+    resumeTimeoutRef.current = setTimeout(() => {
+      if (scrollRef.current) {
+        scrollPosRef.current = scrollRef.current.scrollLeft;
+      }
+      isPausedRef.current = false;
+    }, 1500);
   };
 
   if (!products || products.length === 0) return null;
 
-  return (
-    <div className="mb-12 bg-white p-4 md:p-6 rounded-2xl border border-gray-100 shadow-sm">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
+ return (
+    <div
+      className="relative mb-12 bg-white p-4 md:p-6 rounded-2xl border border-gray-100 shadow-sm"
+      onMouseEnter={() => {
+        isPausedRef.current = true;
+      }}
+      onMouseLeave={() => {
+        if (scrollRef.current) {
+          scrollPosRef.current = scrollRef.current.scrollLeft;
+        }
+        isPausedRef.current = false;
+      }}
+      onTouchStart={() => {
+        isPausedRef.current = true;
+      }}
+      onTouchEnd={handleTouchEnd}
+    >
+      {/* Left Corner Arrow (পুরো Mother Div-এর বাম পাশের মাঝখানে) */}
+      <button 
+        type="button"
+        onClick={() => scroll('left')} 
+        aria-label="Scroll Left"
+        className="absolute -left-5 md:-left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 md:w-12 md:h-12 flex justify-center items-center rounded-full shadow-lg border transition-all cursor-pointer bg-cyan-600 text-white border-cyan-600 md:hover:bg-cyan-600 md:hover:text-white md:hover:border-cyan-100"
+      >
+        <ChevronLeft className="w-6 h-6" />
+      </button>
+
+      {/* Header: বামে Category Title, ডানে View All Button */}
+      <div className="flex justify-between items-center gap-3 mb-6">
         <h2 className="text-lg md:text-2xl roboto-black text-gray-900 uppercase tracking-wide border-l-4 border-cyan-600 pl-3">
           {title}
         </h2>
+
+        <Link
+          to={`/category/${categorySlug}`}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 md:px-4 md:py-2 rounded-lg text-xs md:text-sm roboto-bold text-cyan-600 bg-cyan-50 hover:bg-cyan-600 hover:text-white border border-cyan-200 transition-all shrink-0"
+        >
+          <span>View All</span>
+          <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
+        </Link>
       </div>
       
-      {/* Slider Wrapper with Outside Left & Right Edge Arrows */}
-      <div className="relative">
-        {/* Left Corner Arrow (বাইরে) */}
-        <button 
-          type="button"
-          onClick={() => scroll('left')} 
-          aria-label="Scroll Left"
-          className="absolute -left-7 md:-left-11 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-10 md:h-10 flex justify-center items-center bg-white border border-gray-200 rounded-full shadow-md hover:bg-cyan-600 hover:text-white hover:border-cyan-600 transition-all text-gray-700 cursor-pointer"
-        >
-          <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
-        </button>
-
-        {/* প্রোডাক্ট কন্টেইনার */}
-        <div 
-          ref={scrollRef} 
-          className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] scroll-smooth"
-        >
-          {products.map(product => (
-            <div 
-              key={product._id} 
-              className="shrink-0 snap-start 
-                w-[calc((100%-16px)/2)] 
-                md:w-[calc((100%-32px)/3)] 
-                lg:w-[calc((100%-48px)/4)] 
-                xl:w-[calc((100%-80px)/6)]"
-            >
-              <ProductCard product={product} />
-            </div>
-          ))}
-        </div>
-
-        {/* Right Corner Arrow (বাইরে) */}
-        <button 
-          type="button"
-          onClick={() => scroll('right')} 
-          aria-label="Scroll Right"
-          className="absolute -right-7 md:-right-11 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-10 md:h-10 flex justify-center items-center bg-white border border-gray-200 rounded-full shadow-md hover:bg-cyan-600 hover:text-white hover:border-cyan-600 transition-all text-gray-700 cursor-pointer"
-        >
-          <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />
-        </button>
+      {/* প্রোডাক্ট কন্টেইনার */}
+      <div 
+        ref={scrollRef} 
+        className="flex gap-4 overflow-x-auto pb-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+      >
+        {products.map(product => (
+          <div 
+            key={product._id} 
+            className="shrink-0 
+              w-[calc((100%-16px)/2)] 
+              md:w-[calc((100%-32px)/3)] 
+              lg:w-[calc((100%-48px)/4)] 
+              xl:w-[calc((100%-80px)/6)]"
+          >
+            <ProductCard product={product} />
+          </div>
+        ))}
       </div>
+
+      {/* Right Corner Arrow (পুরো Mother Div-এর ডান পাশের মাঝখানে) */}
+      <button 
+        type="button"
+        onClick={() => scroll('right')} 
+        aria-label="Scroll Right"
+        className="absolute -right-5 md:-right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 md:w-12 md:h-12 flex justify-center items-center rounded-full shadow-lg border transition-all cursor-pointer bg-cyan-600 text-white border-cyan-600 md:hover:bg-cyan-600 md:hover:text-white md:hover:border-cyan-200"
+      >
+        <ChevronRight className="w-6 h-6" />
+      </button>
     </div>
   );
 };
@@ -281,7 +379,7 @@ const HomePage = () => {
             </div>
           </div>
 
-          {/* Right Side: Category Rows (Horizontal Sliders) - overflow-hidden সরানো হয়েছে যাতে বাইরের অ্যারো দেখা যায় */}
+          {/* Right Side: Category Rows (Horizontal Sliders) */}
           <div className="flex-1 min-w-0">
             
             {/* Mobile Filter Toggle Button */}
@@ -305,6 +403,7 @@ const HomePage = () => {
               groupedProducts.map((category) => (
                 <CategorySlider 
                   key={category._id} 
+                  category={category}
                   title={category.name} 
                   products={category.products} 
                 />

@@ -526,7 +526,7 @@ const EditProduct = () => {
               <button
                 type="button"
                 onClick={handleAiParse}
-                className="bg-gray-800 text-white px-6 py-3 rounded-lg text-sm font-bold hover:bg-gray-900 transition-colors w-full sm:w-auto shrink-0 flex items-center justify-center cursor-pointer"
+                className="bg-gray-800 text-white px-6 py-3 rounded-lg text-sm font-bold hover:bg-gray-900 transition-colors w-full sm:w-auto flex-shrink-0 flex items-center justify-center cursor-pointer"
               >
                 Generate
               </button>
