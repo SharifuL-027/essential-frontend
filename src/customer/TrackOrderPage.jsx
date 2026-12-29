@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Package, Search, Clock, CheckCircle2, Truck, XCircle, Loader2 } from 'lucide-react';
+import { Package, Search, Clock, CheckCircle2, Truck, XCircle, Loader2, ShieldCheck } from 'lucide-react';
 import api from '../api/axiosConfig';
 import Invoice from '../customer/Invoice';
 import toast from 'react-hot-toast';
@@ -143,6 +143,10 @@ const TrackOrderPage = () => {
                   {order.orderItems?.map((item, idx) => {
                     const colorName = item.selectedColor?.name || item.color || '';
                     const colorHex = item.selectedColor?.hex || '';
+                    const warrantyText =
+                      (typeof item.warranty === 'string' && item.warranty.trim()) ||
+                      (typeof item.product?.warranty === 'string' && item.product.warranty.trim()) ||
+                      '';
 
                     return (
                       <div key={idx} className="flex items-center justify-between gap-3 text-sm">
@@ -163,6 +167,12 @@ const TrackOrderPage = () => {
                                     />
                                   )}
                                   Color: {colorName}
+                                </span>
+                              )}
+                              {warrantyText && (
+                                <span className="inline-flex items-center gap-1 bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded-full text-[11px] font-semibold text-cyan-700">
+                                  <ShieldCheck className="w-3 h-3 shrink-0" />
+                                  Warranty: {warrantyText}
                                 </span>
                               )}
                             </div>

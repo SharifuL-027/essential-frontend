@@ -143,7 +143,7 @@ const CategorySlider = ({ category, title, products }) => {
       {/* প্রোডাক্ট কন্টেইনার */}
       <div 
         ref={scrollRef} 
-        className="flex gap-4 overflow-x-auto pb-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+        className="flex gap-4 overflow-x-auto pb-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none"
       >
         {products.map(product => (
           <div 
@@ -258,11 +258,11 @@ const HomePage = () => {
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-10">
           
           {/* Left Sidebar Filters */}
-          <div className={`fixed inset-0 z-50 lg:static lg:z-auto lg:block lg:w-[260px] xl:w-[280px] flex-shrink-0 transition-transform duration-300 ${isMobileFilterOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+          <div className={`fixed inset-0 z-50 lg:static lg:z-auto lg:block lg:w-65 xl:w-70 shrink-0 transition-transform duration-300 ${isMobileFilterOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
             
             <div className="absolute inset-0 bg-black/50 lg:hidden" onClick={() => setIsMobileFilterOpen(false)}></div>
 
-            <div className="absolute top-0 left-0 h-full w-[280px] lg:w-full bg-white lg:bg-transparent lg:h-auto lg:relative overflow-y-auto lg:overflow-visible p-6 lg:p-0 shadow-2xl lg:shadow-none">
+            <div className="absolute top-0 left-0 h-full w-70 lg:w-full bg-white lg:bg-transparent lg:h-auto lg:relative overflow-y-auto lg:overflow-visible p-6 lg:p-0 shadow-2xl lg:shadow-none">
               
               <div className="flex justify-between items-center lg:hidden mb-6">
                 <h3 className="text-lg roboto-black">Filters</h3>

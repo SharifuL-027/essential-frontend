@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Download, FileText, X, Printer, CheckCircle } from 'lucide-react';
+import { Download, FileText, X, Printer, CheckCircle, ShieldCheck } from 'lucide-react';
 
 const Invoice = ({ order, autoOpen = false, onClose }) => {
   const [isOpen, setIsOpen] = useState(autoOpen);
@@ -21,22 +21,35 @@ const Invoice = ({ order, autoOpen = false, onClose }) => {
     if (onClose) onClose();
   };
 
-  // Instant Print & Save as PDF (কালার ভ্যারিয়েন্টসহ)
+  // Instant Print & Save as PDF (কালার ভ্যারিয়েন্ট ও ওয়ারেন্টিসহ)
   const triggerPrintOrPDF = () => {
     const itemsRows = items.map((item) => {
       const qty = item.quantity || item.qty || 1;
       const price = Number(item.price || 0);
       const colorName = item.selectedColor?.name || item.color || '';
       const colorHex = item.selectedColor?.hex || '';
+      const warrantyText =
+        (typeof item.warranty === 'string' && item.warranty.trim()) ||
+        (typeof item.product?.warranty === 'string' && item.product.warranty.trim()) ||
+        '';
 
       return `
         <tr style="border-bottom: 1px solid #e5e7eb;">
           <td style="padding: 12px 10px; font-size: 13px; color: #1f2937; font-weight: 600;">
             <div>${item.name || 'Product'}</div>
-            ${colorName ? `
-              <div style="margin-top: 4px; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #4b5563; background: #f3f4f6; border: 1px solid #e5e7eb; padding: 2px 8px; border-radius: 999px;">
-                ${colorHex ? `<span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: ${colorHex}; border: 1px solid #9ca3af; -webkit-print-color-adjust: exact; print-color-adjust: exact;"></span>` : ''}
-                <span>Color: ${colorName}</span>
+            ${(colorName || warrantyText) ? `
+              <div style="margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+                ${colorName ? `
+                  <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #4b5563; background: #f3f4f6; border: 1px solid #e5e7eb; padding: 2px 8px; border-radius: 999px; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                    ${colorHex ? `<span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: ${colorHex}; border: 1px solid #9ca3af; -webkit-print-color-adjust: exact; print-color-adjust: exact;"></span>` : ''}
+                    <span>Color: ${colorName}</span>
+                  </span>
+                ` : ''}
+                ${warrantyText ? `
+                  <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #0e7490; background: #ecfeff; border: 1px solid #a5f3fc; padding: 2px 8px; border-radius: 999px; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                    Warranty: ${warrantyText}
+                  </span>
+                ` : ''}
               </div>
             ` : ''}
           </td>
@@ -255,6 +268,10 @@ const Invoice = ({ order, autoOpen = false, onClose }) => {
                     {items.map((item, index) => {
                       const colorName = item.selectedColor?.name || item.color || '';
                       const colorHex = item.selectedColor?.hex || '';
+                      const warrantyText =
+                        (typeof item.warranty === 'string' && item.warranty.trim()) ||
+                        (typeof item.product?.warranty === 'string' && item.product.warranty.trim()) ||
+                        '';
 
                       return (
                         <tr key={index}>
@@ -265,16 +282,26 @@ const Invoice = ({ order, autoOpen = false, onClose }) => {
                               )}
                               <div>
                                 <p className="font-semibold text-gray-800">{item.name}</p>
-                                {colorName && (
-                                  <span className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-600 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded-full">
-                                    {colorHex && (
-                                      <span
-                                        className="w-2.5 h-2.5 rounded-full border border-gray-300 shrink-0"
-                                        style={{ backgroundColor: colorHex }}
-                                      />
+                                {(colorName || warrantyText) && (
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                    {colorName && (
+                                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-600 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded-full">
+                                        {colorHex && (
+                                          <span
+                                            className="w-2.5 h-2.5 rounded-full border border-gray-300 shrink-0"
+                                            style={{ backgroundColor: colorHex }}
+                                          />
+                                        )}
+                                        Color: {colorName}
+                                      </span>
                                     )}
-                                    Color: {colorName}
-                                  </span>
+                                    {warrantyText && (
+                                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-700 bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded-full">
+                                        <ShieldCheck className="w-3 h-3 shrink-0" />
+                                        Warranty: {warrantyText}
+                                      </span>
+                                    )}
+                                  </div>
                                 )}
                               </div>
                             </div>

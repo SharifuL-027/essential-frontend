@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ShoppingBag, ArrowLeft, CheckCircle, Loader2, Truck, User, Phone, Mail, MapPin } from 'lucide-react';
+import { ShoppingBag, ArrowLeft, CheckCircle, Loader2, Truck, User, Phone, Mail, MapPin, ShieldCheck } from 'lucide-react';
 import api from '../api/axiosConfig';
 import toast from 'react-hot-toast';
 import Invoice from '../customer/Invoice'; 
@@ -90,6 +90,7 @@ const CheckoutPage = () => {
         qty: item.quantity || 1,
         color: item.selectedColor?.name || '',
         selectedColor: item.selectedColor || null,
+        warranty: typeof item.warranty === 'string' ? item.warranty.trim() : '',
       })),
       shippingAddress: {
         name: formData.name,
@@ -290,29 +291,39 @@ const CheckoutPage = () => {
               <h2 className="text-lg font-bold text-gray-900 mb-4 border-b border-gray-100 pb-3">Your Order</h2>
               
               <div className="space-y-3 max-h-60 overflow-y-auto mb-4 pr-1 custom-scrollbar">
-                {cartItems.map((item) => (
-                  <div key={`${item._id}-${item.selectedColor?.name || 'default'}`} className="flex items-center justify-between gap-3 text-sm">
-                    <div className="flex items-center gap-3">
-                      <img src={item.image} alt={item.name} className="w-12 h-12 rounded-lg object-cover border border-gray-100 shrink-0" />
-                      <div>
-                        <p className="font-bold text-gray-800 line-clamp-1">{item.name}</p>
-                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                          <span className="text-xs text-gray-500">Qty: {item.quantity || 1}</span>
-                          {item.selectedColor?.name && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">
-                              <span
-                                className="w-2.5 h-2.5 rounded-full border border-gray-300"
-                                style={{ backgroundColor: item.selectedColor.hex || '#000000' }}
-                              />
-                              {item.selectedColor.name}
-                            </span>
-                          )}
+                {cartItems.map((item) => {
+                  const warrantyText = typeof item.warranty === 'string' ? item.warranty.trim() : '';
+
+                  return (
+                    <div key={`${item._id}-${item.selectedColor?.name || 'default'}`} className="flex items-center justify-between gap-3 text-sm">
+                      <div className="flex items-center gap-3">
+                        <img src={item.image} alt={item.name} className="w-12 h-12 rounded-lg object-cover border border-gray-100 shrink-0" />
+                        <div>
+                          <p className="font-bold text-gray-800 line-clamp-1">{item.name}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <span className="text-xs text-gray-500">Qty: {item.quantity || 1}</span>
+                            {item.selectedColor?.name && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full border border-gray-300"
+                                  style={{ backgroundColor: item.selectedColor.hex || '#000000' }}
+                                />
+                                {item.selectedColor.name}
+                              </span>
+                            )}
+                            {warrantyText && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-700 bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded-full">
+                                <ShieldCheck className="w-3 h-3 shrink-0" />
+                                Warranty: {warrantyText}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
+                      <span className="font-bold text-gray-900 shrink-0">৳ {item.price * (item.quantity || 1)}</span>
                     </div>
-                    <span className="font-bold text-gray-900 shrink-0">৳ {item.price * (item.quantity || 1)}</span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="border-t border-gray-100 pt-4 space-y-2 text-sm text-gray-600">

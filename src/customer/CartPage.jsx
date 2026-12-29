@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingBag, Trash2, Plus, Minus, ArrowRight, ShoppingCart } from 'lucide-react';
+import { ShoppingBag, Trash2, Plus, Minus, ArrowRight, ShoppingCart, ShieldCheck } from 'lucide-react';
 import api from '../api/axiosConfig';
 import toast from 'react-hot-toast';
 
@@ -14,7 +14,7 @@ const CartPage = () => {
   const [couponMessage, setCouponMessage] = useState('');
   const [isCouponApplied, setIsCouponApplied] = useState(false);
 
-  // পেজ লোড হওয়ার সময় লোকালস্টোরেজ থেকে কার্ট লোড + সার্ভার থেকে লাইভ স্টক সিঙ্ক করা
+  // পেজ লোড হওয়ার সময় লোকালস্টোরেজ থেকে কার্ট লোড + সার্ভার থেকে লাইভ স্টক ও ওয়ারেন্টি সিঙ্ক করা
   useEffect(() => {
     const savedCart = JSON.parse(localStorage.getItem('cart')) || [];
     setCartItems(savedCart);
@@ -28,9 +28,14 @@ const CartPage = () => {
               const res = await api.get(`/products/${item._id}`);
               const freshProduct = res.data?.data || res.data;
               const liveStock = Number(freshProduct?.stock ?? item.stock ?? 0);
+              const liveWarranty =
+                freshProduct?.warranty !== undefined
+                  ? (typeof freshProduct.warranty === 'string' ? freshProduct.warranty.trim() : '')
+                  : (typeof item.warranty === 'string' ? item.warranty.trim() : '');
               return {
                 ...item,
                 stock: liveStock,
+                warranty: liveWarranty,
                 quantity: liveStock > 0 ? Math.min(item.quantity || 1, liveStock) : (item.quantity || 1),
               };
             } catch {
@@ -52,7 +57,7 @@ const CartPage = () => {
   const isSameVariant = (item, id, colorName = '') =>
     item._id === id && (item.selectedColor?.name || '') === (colorName || '');
 
-  // পরিমাণ (Quantity) বাড়ানো (সব কালার মিলিয়ে স্টক চেক সহ)
+  // পরিমাণ (Quantity) বাড়ানো (সব কালার মিলিয়ে স্টক চেক সহ)
   const increaseQty = (id, colorName = '') => {
     const targetItem = cartItems.find((item) => isSameVariant(item, id, colorName));
     if (!targetItem) return;
@@ -169,6 +174,7 @@ const CartPage = () => {
                 const availableStock = Number(item.stock ?? 0);
                 const currentQty = Number(item.quantity || 1);
                 const colorName = item.selectedColor?.name || '';
+                const warrantyText = typeof item.warranty === 'string' ? item.warranty.trim() : '';
                 const totalProductQty = cartItems
                   .filter((i) => i._id === item._id)
                   .reduce((sum, i) => sum + Number(i.quantity || 1), 0);
@@ -213,14 +219,24 @@ const CartPage = () => {
                           {item.name}
                         </Link>
 
-                        {/* Selected Color Badge */}
-                        {item.selectedColor?.name && (
-                          <div className="mt-1.5 inline-flex items-center gap-1.5 bg-gray-100 border border-gray-200/80 px-2.5 py-0.5 rounded-full text-xs font-semibold text-gray-700">
-                            <span
-                              className="w-3 h-3 rounded-full border border-gray-300 shrink-0"
-                              style={{ backgroundColor: item.selectedColor.hex || '#000000' }}
-                            />
-                            <span>Color: {item.selectedColor.name}</span>
+                        {/* Selected Color & Warranty Badges */}
+                        {(item.selectedColor?.name || warrantyText) && (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            {item.selectedColor?.name && (
+                              <div className="inline-flex items-center gap-1.5 bg-gray-100 border border-gray-200/80 px-2.5 py-0.5 rounded-full text-xs font-semibold text-gray-700">
+                                <span
+                                  className="w-3 h-3 rounded-full border border-gray-300 shrink-0"
+                                  style={{ backgroundColor: item.selectedColor.hex || '#000000' }}
+                                />
+                                <span>Color: {item.selectedColor.name}</span>
+                              </div>
+                            )}
+                            {warrantyText && (
+                              <div className="inline-flex items-center gap-1 bg-cyan-50 border border-cyan-200 px-2.5 py-0.5 rounded-full text-xs font-semibold text-cyan-700">
+                                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                                <span>Warranty: {warrantyText}</span>
+                              </div>
+                            )}
                           </div>
                         )}
 
