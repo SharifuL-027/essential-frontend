@@ -1,13 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/axiosConfig';
-import { Settings, Save, Loader2 } from 'lucide-react';
+import { Settings, Save, Loader2, ImagePlus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const AdminSettings = () => {
   const queryClient = useQueryClient();
   const [insideDhaka, setInsideDhaka] = useState('');
   const [outsideDhaka, setOutsideDhaka] = useState('');
+  const [brandImage, setBrandImage] = useState(null);
 
   // ডাটাবেস থেকে বর্তমান ডেলিভারি চার্জ ফেচ করা
   const { data, isLoading } = useQuery({
@@ -18,13 +19,13 @@ const AdminSettings = () => {
     }
   });
 
-  // ফেচ হওয়ার পর ফর্মের স্টেটে সেট করা
-  useEffect(() => {
-    if (data) {
-      setInsideDhaka(data.insideDhaka);
-      setOutsideDhaka(data.outsideDhaka);
+  const { data: brandImages = [], isLoading: areBrandImagesLoading } = useQuery({
+    queryKey: ['brand-images'],
+    queryFn: async () => {
+      const res = await api.get('/settings/brands');
+      return res.data.data || [];
     }
-  }, [data]);
+  });
 
   // নতুন ডাটা সেভ করার মিউটেশন
   const mutation = useMutation({
@@ -32,7 +33,7 @@ const AdminSettings = () => {
       const res = await api.put('/settings/delivery', updatedData);
       return res.data;
     },
-    onSuccess: (res) => {
+    onSuccess: () => {
       queryClient.invalidateQueries(['delivery-settings']);
       toast.success('Delivery charge updated successfully! 🚀', {
         style: { border: '1px solid #67e8f9', color: '#0891b2' },
@@ -44,12 +45,43 @@ const AdminSettings = () => {
     }
   });
 
+  const uploadBrandImage = useMutation({
+    mutationFn: async (image) => {
+      const formData = new FormData();
+      formData.append('image', image);
+      const res = await api.post('/settings/brands', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      setBrandImage(null);
+      queryClient.invalidateQueries({ queryKey: ['brand-images'] });
+      toast.success('Brand image uploaded successfully!');
+    },
+    onError: () => toast.error('Failed to upload brand image')
+  });
+
+  const deleteBrandImage = useMutation({
+    mutationFn: async (imageId) => api.delete(`/settings/brands/${imageId}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['brand-images'] });
+      toast.success('Brand image deleted successfully!');
+    },
+    onError: () => toast.error('Failed to delete brand image')
+  });
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!insideDhaka || !outsideDhaka) {
+    const updatedInsideDhaka = insideDhaka || data?.insideDhaka;
+    const updatedOutsideDhaka = outsideDhaka || data?.outsideDhaka;
+    if (updatedInsideDhaka === undefined || updatedOutsideDhaka === undefined) {
       return toast.error('Fields cannot be empty');
     }
-    mutation.mutate({ insideDhaka: Number(insideDhaka), outsideDhaka: Number(outsideDhaka) });
+    mutation.mutate({
+      insideDhaka: Number(updatedInsideDhaka),
+      outsideDhaka: Number(updatedOutsideDhaka)
+    });
   };
 
   if (isLoading) {
@@ -57,50 +89,112 @@ const AdminSettings = () => {
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden max-w-2xl mx-auto mt-10">
-      <div className="p-6 border-b border-gray-100 bg-gray-50/50">
-        <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-          <Settings className="w-5 h-5 text-cyan-600" /> Delivery Settings
-        </h2>
-        <p className="text-sm text-gray-500 mt-1">Manage delivery charges for inside and outside Dhaka.</p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="p-6 space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Inside Dhaka */}
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">Inside Dhaka (৳)</label>
-            <input 
-              type="number" 
-              value={insideDhaka} 
-              onChange={(e) => setInsideDhaka(e.target.value)}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 px-4 text-sm font-medium outline-none focus:border-cyan-600 transition"
-              required
-            />
-          </div>
-
-          {/* Outside Dhaka */}
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">Outside Dhaka (৳)</label>
-            <input 
-              type="number" 
-              value={outsideDhaka} 
-              onChange={(e) => setOutsideDhaka(e.target.value)}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 px-4 text-sm font-medium outline-none focus:border-cyan-600 transition"
-              required
-            />
-          </div>
+    <div className="mx-auto mt-6 max-w-4xl space-y-6">
+      <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="border-b border-gray-100 bg-gray-50/50 p-6">
+          <h2 className="flex items-center gap-2 text-xl font-bold text-gray-900">
+            <Settings className="h-5 w-5 text-cyan-600" /> Delivery Settings
+          </h2>
+          <p className="mt-1 text-sm text-gray-500">Manage delivery charges for inside and outside Dhaka.</p>
         </div>
 
-        <button 
-          type="submit" 
-          disabled={mutation.isPending}
-          className="w-full bg-cyan-600 text-white py-3.5 rounded-xl font-bold uppercase tracking-wider shadow-lg shadow-cyan-600/30 hover:bg-cyan-700 transition flex items-center justify-center gap-2 disabled:opacity-50"
+        <form onSubmit={handleSubmit} className="space-y-6 p-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div>
+              <label className="mb-2 block text-sm font-bold text-gray-700">Inside Dhaka (৳)</label>
+              <input
+                type="number"
+                value={insideDhaka || data?.insideDhaka || ''}
+                onChange={(e) => setInsideDhaka(e.target.value)}
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium outline-none transition focus:border-cyan-600"
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-bold text-gray-700">Outside Dhaka (৳)</label>
+              <input
+                type="number"
+                value={outsideDhaka || data?.outsideDhaka || ''}
+                onChange={(e) => setOutsideDhaka(e.target.value)}
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium outline-none transition focus:border-cyan-600"
+                required
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={mutation.isPending}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 py-3.5 font-bold uppercase tracking-wider text-white shadow-lg shadow-cyan-600/30 transition hover:bg-cyan-700 disabled:opacity-50"
+          >
+            {mutation.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
+            Save Changes
+          </button>
+        </form>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="border-b border-gray-100 bg-gray-50/50 p-6">
+          <h2 className="flex items-center gap-2 text-xl font-bold text-gray-900">
+            <ImagePlus className="h-5 w-5 text-cyan-600" /> Homepage Brand Images
+          </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Upload images to Cloudinary. Only images added here appear in the homepage carousel.
+          </p>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (brandImage) uploadBrandImage.mutate(brandImage);
+          }}
+          className="flex flex-col gap-3 p-6 sm:flex-row"
         >
-          {mutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-          Save Changes
-        </button>
-      </form>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => setBrandImage(e.target.files?.[0] || null)}
+            className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm"
+          />
+          <button
+            type="submit"
+            disabled={!brandImage || uploadBrandImage.isPending}
+            className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-cyan-600 px-6 py-3 font-bold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {uploadBrandImage.isPending
+              ? <Loader2 className="h-5 w-5 animate-spin" />
+              : <ImagePlus className="h-5 w-5" />}
+            Upload image
+          </button>
+        </form>
+
+        {areBrandImagesLoading ? (
+          <div className="flex justify-center border-t border-gray-100 p-8">
+            <Loader2 className="h-7 w-7 animate-spin text-cyan-600" />
+          </div>
+        ) : brandImages.length > 0 ? (
+          <div className="grid grid-cols-2 gap-4 border-t border-gray-100 p-6 sm:grid-cols-3 lg:grid-cols-4">
+            {brandImages.map((image) => (
+              <div key={image._id} className="group relative flex h-28 items-center justify-center rounded-xl border border-gray-100 bg-white p-3">
+                <img src={image.url} alt="Uploaded brand" className="h-full w-full object-contain" />
+                <button
+                  type="button"
+                  aria-label="Delete brand image"
+                  onClick={() => deleteBrandImage.mutate(image._id)}
+                  disabled={deleteBrandImage.isPending}
+                  className="absolute right-2 top-2 rounded-lg bg-white/90 p-2 text-red-600 shadow transition hover:bg-red-50 disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="border-t border-gray-100 p-6 text-center text-sm text-gray-500">
+            No brand images yet. Upload an image to show it on the homepage.
+          </p>
+        )}
+      </section>
     </div>
   );
 };

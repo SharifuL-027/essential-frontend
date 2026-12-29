@@ -36,6 +36,7 @@ import EditProduct from '../../admin/EditProduct';
 import AdminRoute from '../../admin/AdminRoute'; 
 import WhatsAppButton from '../WhatsAppButton';
 import ScrollToTop from '../ScrollToTop';
+import ChangePasswordForm from '../ChangePasswordForm';
 
 // 🔥 PageHead Component for Dynamic Title & Meta Tags
 const PageHead = ({ title, description }) => {
@@ -148,6 +149,7 @@ const router = createBrowserRouter([
           { path: "users", element: <><PageHead title="Manage Users" /><UserList /></> }, 
           { path: "coupons", element: <><PageHead title="Manage Coupons" /><AdminCoupons /></> }, 
           { path: "settings", element: <><PageHead title="Admin Settings" /><AdminSettings /></> },
+          { path: "change-password", element: <><PageHead title="Change Password" /><ChangePasswordForm /></> },
           { path: "edit-product/:id", element: <><PageHead title="Edit Product" /><EditProduct /></> }, 
         ]
       }

@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Package, Tags, ShoppingCart, Users, Ticket, Settings, Globe } from 'lucide-react';
+import { LayoutDashboard, Package, Tags, ShoppingCart, Users, Ticket, Settings, Globe, KeyRound } from 'lucide-react';
 
 const AdminLayout = () => {
   const location = useLocation();
@@ -12,7 +12,8 @@ const AdminLayout = () => {
     { name: 'Orders', path: '/admin/orders', icon: <ShoppingCart size={20} /> },
     { name: 'Users', path: '/admin/users', icon: <Users size={20} /> },
     { name: 'Coupons', path: '/admin/coupons', icon: <Ticket size={20} /> },
-    { name: 'Settings', path: '/admin/settings', icon: <Settings size={20} /> }
+    { name: 'Settings', path: '/admin/settings', icon: <Settings size={20} /> },
+    { name: 'Change Password', path: '/admin/change-password', icon: <KeyRound size={20} /> }
   ];
 
   return (
@@ -103,7 +104,7 @@ const AdminLayout = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 md:ml-64 p-4 md:p-8 overflow-y-auto w-full">
-        <div className="max-w-6xl mx-auto">
+        <div className="w-full max-w-none">
           <Outlet />
         </div>
       </main>

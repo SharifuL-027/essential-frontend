@@ -8,12 +8,8 @@ import { Link } from 'react-router-dom';
 import BrandMarquee from '../BrandMarquee';
 
 // দুই কর্নারে বড় Left-Right অ্যারো, Ping-Pong Auto Scroll ও View All বাটনসহ CategorySlider
-const CategorySlider = ({ category, title, products }) => {
+const CategorySlider = ({ category, title, products, motionStep }) => {
   const scrollRef = useRef(null);
-  const directionRef = useRef(1); // 1 = বাম থেকে ডানে, -1 = ডান থেকে বামে
-  const scrollPosRef = useRef(0);
-  const isPausedRef = useRef(false);
-  const resumeTimeoutRef = useRef(null);
 
   const categorySlug = useMemo(() => {
     if (category?.slug) return category.slug;
@@ -24,48 +20,37 @@ const CategorySlider = ({ category, title, products }) => {
       .replace(/[^\w-]+/g, '');
   }, [category, title]);
 
-  // Continuous Ping-Pong Auto Scroll (Left -> Right, শেষে গেলে Right -> Left)
+  // Move all homepage carousels together after the shared pause.
   useEffect(() => {
-    if (!products || products.length === 0) return;
+    const el = scrollRef.current;
+    if (!el || motionStep === 0) return undefined;
 
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const target = motionStep % 2 === 1 ? maxScroll : 0;
+    const start = el.scrollLeft;
+    const duration = 900;
+    let startTime;
     let animationFrameId;
-    const speed = 0.65;
 
-    const step = () => {
-      const el = scrollRef.current;
-      if (el && !isPausedRef.current) {
-        const maxScroll = el.scrollWidth - el.clientWidth;
+    const animate = (time) => {
+      if (startTime === undefined) startTime = time;
+      const progress = Math.min((time - startTime) / duration, 1);
+      const easedProgress = 0.5 - Math.cos(Math.PI * progress) / 2;
+      el.scrollLeft = start + (target - start) * easedProgress;
 
-        if (maxScroll > 2) {
-          scrollPosRef.current += directionRef.current * speed;
-
-          if (scrollPosRef.current >= maxScroll) {
-            scrollPosRef.current = maxScroll;
-            directionRef.current = -1;
-          } else if (scrollPosRef.current <= 0) {
-            scrollPosRef.current = 0;
-            directionRef.current = 1;
-          }
-
-          el.scrollLeft = scrollPosRef.current;
-        }
+      if (progress < 1) {
+        animationFrameId = requestAnimationFrame(animate);
       }
-      animationFrameId = requestAnimationFrame(step);
     };
 
-    animationFrameId = requestAnimationFrame(step);
-
-    return () => {
-      cancelAnimationFrame(animationFrameId);
-      if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
-    };
-  }, [products]);
+    animationFrameId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [motionStep]);
 
   const scroll = (direction) => {
     const el = scrollRef.current;
     if (!el) return;
 
-    isPausedRef.current = true;
     const dirNum = direction === 'left' ? -1 : 1;
     const containerWidth = el.clientWidth;
     const targetPos = Math.max(
@@ -74,55 +59,20 @@ const CategorySlider = ({ category, title, products }) => {
     );
 
     el.scrollTo({ left: targetPos, behavior: 'smooth' });
-    scrollPosRef.current = targetPos;
-    directionRef.current = dirNum;
-
-    if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
-    resumeTimeoutRef.current = setTimeout(() => {
-      if (scrollRef.current) {
-        scrollPosRef.current = scrollRef.current.scrollLeft;
-      }
-      isPausedRef.current = false;
-    }, 1500);
-  };
-
-  const handleTouchEnd = () => {
-    if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
-    resumeTimeoutRef.current = setTimeout(() => {
-      if (scrollRef.current) {
-        scrollPosRef.current = scrollRef.current.scrollLeft;
-      }
-      isPausedRef.current = false;
-    }, 1500);
   };
 
   if (!products || products.length === 0) return null;
 
  return (
-    <div
-      className="relative mb-12 bg-white p-4 md:p-6 rounded-2xl border border-gray-100 shadow-sm"
-      onMouseEnter={() => {
-        isPausedRef.current = true;
-      }}
-      onMouseLeave={() => {
-        if (scrollRef.current) {
-          scrollPosRef.current = scrollRef.current.scrollLeft;
-        }
-        isPausedRef.current = false;
-      }}
-      onTouchStart={() => {
-        isPausedRef.current = true;
-      }}
-      onTouchEnd={handleTouchEnd}
-    >
+    <div className="relative mb-12 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm md:p-6">
       {/* Left Corner Arrow (পুরো Mother Div-এর বাম পাশের মাঝখানে) */}
       <button 
         type="button"
         onClick={() => scroll('left')} 
         aria-label="Scroll Left"
-        className="absolute -left-5 md:-left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 md:w-12 md:h-12 flex justify-center items-center rounded-full shadow-lg border transition-all cursor-pointer bg-cyan-600 text-white border-cyan-600 md:hover:bg-cyan-600 md:hover:text-white md:hover:border-cyan-100"
+        className="absolute -left-5 md:-left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 md:w-12 md:h-12 flex justify-center items-center rounded-full shadow-lg border-[3px] transition-all cursor-pointer bg-sky-100 text-cyan-700 border-cyan-600 md:hover:bg-cyan-600 md:hover:text-white md:hover:border-cyan-600"
       >
-        <ChevronLeft className="w-6 h-6" />
+        <ChevronLeft className="w-7 h-7" strokeWidth={3} />
       </button>
 
       {/* Header: বামে Category Title, ডানে View All Button */}
@@ -164,9 +114,9 @@ const CategorySlider = ({ category, title, products }) => {
         type="button"
         onClick={() => scroll('right')} 
         aria-label="Scroll Right"
-        className="absolute -right-5 md:-right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 md:w-12 md:h-12 flex justify-center items-center rounded-full shadow-lg border transition-all cursor-pointer bg-cyan-600 text-white border-cyan-600 md:hover:bg-cyan-600 md:hover:text-white md:hover:border-cyan-200"
+        className="absolute -right-5 md:-right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 md:w-12 md:h-12 flex justify-center items-center rounded-full shadow-lg border-[3px] transition-all cursor-pointer bg-sky-100 text-cyan-700 border-cyan-600 md:hover:bg-cyan-600 md:hover:text-white md:hover:border-cyan-600"
       >
-        <ChevronRight className="w-6 h-6" />
+        <ChevronRight className="w-7 h-7" strokeWidth={3} />
       </button>
     </div>
   );
@@ -174,6 +124,7 @@ const CategorySlider = ({ category, title, products }) => {
 
 
 const HomePage = () => {
+  const [motionStep, setMotionStep] = useState(0);
   // ফিল্টারিং স্টেটস
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -199,6 +150,21 @@ const HomePage = () => {
       return res.data;
     }
   });
+
+  useEffect(() => {
+    let intervalId;
+    const initialTimeoutId = setTimeout(() => {
+      setMotionStep(1);
+      intervalId = setInterval(() => {
+        setMotionStep((currentStep) => currentStep + 1);
+      }, 4000);
+    }, 3000);
+
+    return () => {
+      clearTimeout(initialTimeoutId);
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, []);
 
   const products = productRes?.products || [];
   
@@ -252,7 +218,7 @@ const HomePage = () => {
     <div className="w-full bg-[#FAFAFA]">
       
       <Hero />
-      <BrandMarquee/>
+      <BrandMarquee motionStep={motionStep} />
       
       <div className="max-w-[1700px] mx-auto px-5 md:px-10 py-12">
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-10">
@@ -406,6 +372,7 @@ const HomePage = () => {
                   category={category}
                   title={category.name} 
                   products={category.products} 
+                  motionStep={motionStep}
                 />
               ))
             ) : (

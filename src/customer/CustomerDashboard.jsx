@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Package, User, Heart, Loader2, LogOut, FileText, ShoppingBag, Download } from 'lucide-react';
+import { Package, User, Heart, Loader2, LogOut, FileText, ShoppingBag, Download, KeyRound } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import html2pdf from 'html2pdf.js';
 import api from '../api/axiosConfig';
+import ChangePasswordForm from '../components/ChangePasswordForm';
 
 // Image URL ke base64 e convert kore (CORS/canvas problem avoid korar jonno)
 const toDataUrl = async (url) => {
@@ -196,6 +197,12 @@ const CustomerDashboard = () => {
                   >
                     <User className="w-5 h-5" /> Account Details
                   </button>
+                  <button
+                    onClick={() => setActiveTab('password')}
+                    className={`w-full flex items-center gap-3 px-6 py-4 text-sm font-bold transition-colors ${activeTab === 'password' ? 'bg-cyan-50 text-cyan-600 border-l-4 border-cyan-600' : 'text-gray-600 hover:bg-gray-50 border-l-4 border-transparent'}`}
+                  >
+                    <KeyRound className="w-5 h-5" /> Change Password
+                  </button>
                 </>
               )}
             </div>
@@ -345,6 +352,12 @@ const CustomerDashboard = () => {
                                       {order.orderItems?.map((item, index) => {
                                         const qty = item.qty || item.quantity || 1;
                                         const price = item.price || 0;
+                                        const colorName = item.selectedColor?.name || item.color || '';
+                                        const colorHex = item.selectedColor?.hex || '';
+                                        const warrantyText =
+                                          (typeof item.warranty === 'string' && item.warranty.trim()) ||
+                                          (typeof item.product?.warranty === 'string' && item.product.warranty.trim()) ||
+                                          '';
                                         return (
                                           <tr key={index}>
                                             <td style={{ ...s.td, fontWeight: 500 }}>
@@ -357,7 +370,22 @@ const CustomerDashboard = () => {
                                                     style={s.img}
                                                   />
                                                 )}
-                                                <span>{item.name}</span>
+                                                <div>
+                                                  <div>{item.name}</div>
+                                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '5px' }}>
+                                                    {colorName && (
+                                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10px', fontWeight: 700, color: '#4b5563', background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '999px', padding: '2px 7px' }}>
+                                                        {colorHex && <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: colorHex, border: '1px solid #9ca3af' }} />}
+                                                        Color: {colorName}
+                                                      </span>
+                                                    )}
+                                                    {warrantyText && (
+                                                      <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: '10px', fontWeight: 700, color: '#0e7490', background: '#ecfeff', border: '1px solid #a5f3fc', borderRadius: '999px', padding: '2px 7px' }}>
+                                                        Warranty: {warrantyText}
+                                                      </span>
+                                                    )}
+                                                  </div>
+                                                </div>
                                               </div>
                                             </td>
                                             <td style={{ ...s.td, textAlign: 'center', fontWeight: 700 }}>{qty}</td>
@@ -384,6 +412,11 @@ const CustomerDashboard = () => {
 
                                   <div style={{ marginTop: '48px', textAlign: 'center', borderTop: '1px solid #f3f4f6', paddingTop: '14px', fontSize: '10px', color: '#9ca3af' }}>
                                     Thank you for shopping with Essential Zone!
+                                    <div style={{ marginTop: '4px' }}>
+                                      <a href="https://www.essentialzonebd.com" style={{ color: '#0891b2', fontWeight: 700, textDecoration: 'none' }}>
+                                        www.essentialzonebd.com
+                                      </a>
+                                    </div>
                                   </div>
                                 </div>
                               </div>
@@ -419,6 +452,8 @@ const CustomerDashboard = () => {
                       </div>
                     </div>
                   )}
+
+                  {activeTab === 'password' && !isGuest && <ChangePasswordForm />}
                 </>
               )}
 

@@ -1,77 +1,78 @@
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import api from '../api/axiosConfig';
 
-const BrandMarquee = () => {
-  const navigate = useNavigate();
+const BrandMarquee = ({ motionStep = 0 }) => {
+  const containerRef = useRef(null);
+  const trackRef = useRef(null);
+  const [scrollDistance, setScrollDistance] = useState(0);
 
-  // 🔥 API থেকে ডায়নামিক ব্র্যান্ড ফেচ করা
-  const { data: brands = [], isLoading } = useQuery({
-    queryKey: ['dynamic-brands'],
+  const { data: brandImages = [] } = useQuery({
+    queryKey: ['brand-images'],
     queryFn: async () => {
-      const res = await api.get('/products');
-      const products = res.data.products || res.data;
-      const uniqueBrandNames = [...new Set(products.map(p => p.brand?.trim()).filter(Boolean))];
-      return uniqueBrandNames.map(brandName => ({ name: brandName }));
+      const res = await api.get('/settings/brands');
+      return res.data.data || [];
     },
     staleTime: 5 * 60 * 1000,
   });
 
-  const handleBrandClick = (brandName) => {
-    navigate(`/brand/${encodeURIComponent(brandName)}`);
-  };
+  useEffect(() => {
+    const container = containerRef.current;
+    const track = trackRef.current;
+    if (!container || !track) return undefined;
 
-  if (isLoading || brands.length === 0) {
-    return null;
-  }
+    const updateDistance = () => {
+      setScrollDistance(Math.max(0, track.scrollWidth - container.clientWidth));
+    };
 
+    updateDistance();
+    const resizeObserver = new ResizeObserver(updateDistance);
+    resizeObserver.observe(container);
+    resizeObserver.observe(track);
+    return () => resizeObserver.disconnect();
+  }, [brandImages]);
 
-  const duplicatedBrands = [...brands, ...brands];
+  if (brandImages.length === 0) return null;
+
+  const translateX = motionStep % 2 === 1 ? scrollDistance : 0;
 
   return (
-    <section className="bg-white py-6 border-y border-gray-100 overflow-hidden select-none">
-      
-      {/* পারফেক্ট ও ওভারল্যাপ মুক্ত মারকি CSS অ্যানিমেশন */}
+    <section className="overflow-hidden bg-white py-5 md:py-7">
       <style>{`
-        @keyframes marqueeScroll {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        .marquee-track {
-          display: flex;
-          width: max-content;
-          animation: marqueeScroll 40s linear infinite;
-        }
-        .marquee-track:hover {
-          animation-play-state: paused;
+        @media (prefers-reduced-motion: reduce) {
+          .brand-marquee-track { transition: none !important; }
         }
       `}</style>
-
-      {/* Marquee Wrapper with Smooth Gradient Fades on Edges */}
-      <div className="relative w-full flex overflow-x-hidden">
-        
-        {/* Left Edge Gradient Fade */}
-        <div className="absolute left-0 top-0 bottom-0 w-16 md:w-24 bg-linear-to-r from-white to-transparent z-10 pointer-events-none" />
-
-        {/* Right Edge Gradient Fade */}
-        <div className="absolute right-0 top-0 bottom-0 w-16 md:w-24 bg-linear-to-l from-white to-transparent z-10 pointer-events-none" />
-
-        {/* Marquee Infinite Scrolling Track */}
-        <div className="marquee-track flex items-center gap-6 md:gap-10">
-          {duplicatedBrands.map((brand, index) => (
-            <button
-              key={`${brand.name}-${index}`}
-              onClick={() => handleBrandClick(brand.name)}
-              className="flex items-center justify-center px-6 py-3 rounded-xl bg-gray-50/80 border border-gray-200 hover:border-cyan-400 hover:bg-cyan-50 hover:shadow-sm transition-all duration-300 group/card shrink-0 cursor-pointer"
-              title={`View ${brand.name} Products`}
+      <div
+        ref={containerRef}
+        className="relative flex w-full overflow-hidden"
+      >
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-white to-transparent md:w-20" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-white to-transparent md:w-20" />
+        <div
+          ref={trackRef}
+          className="brand-marquee-track flex w-max items-center gap-4 px-5 md:gap-8 md:px-10"
+          style={{
+            transform: `translateX(-${translateX}px)`,
+            transition: scrollDistance > 0 && motionStep > 0
+              ? 'transform 900ms ease-in-out'
+              : 'none',
+          }}
+        >
+          {brandImages.map((brandImage) => (
+            <div
+              key={brandImage._id}
+              className="flex h-[78px] w-[142px] shrink-0 items-center justify-center md:h-[94px] md:w-[182px]"
             >
-              <span className="text-sm font-bold text-gray-700 group-hover/card:text-cyan-600 tracking-wide uppercase transition-colors whitespace-nowrap">
-                {brand.name}
-              </span>
-            </button>
+              <img
+                src={brandImage.url}
+                alt="Featured brand"
+                loading="lazy"
+                className="h-full w-full object-contain"
+              />
+            </div>
           ))}
         </div>
-
       </div>
     </section>
   );

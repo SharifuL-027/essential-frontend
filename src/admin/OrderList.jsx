@@ -142,6 +142,10 @@ const OrderList = () => {
     const itemsHTML = invoiceOrder.orderItems.map(item => {
       const colorName = item.selectedColor?.name || item.color || '';
       const colorHex = item.selectedColor?.hex || '';
+      const warrantyText =
+        (typeof item.warranty === 'string' && item.warranty.trim()) ||
+        (typeof item.product?.warranty === 'string' && item.product.warranty.trim()) ||
+        '';
 
       return `
         <tr style="border-bottom: 1px solid #f3f4f6;">
@@ -153,6 +157,11 @@ const OrderList = () => {
                 <div style="margin-top: 4px; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #4b5563; background: #f3f4f6; border: 1px solid #e5e7eb; padding: 2px 8px; border-radius: 999px;">
                   ${colorHex ? `<span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: ${colorHex}; border: 1px solid #9ca3af; -webkit-print-color-adjust: exact; print-color-adjust: exact;"></span>` : ''}
                   <span>Color: ${colorName}</span>
+                </div>
+              ` : ''}
+              ${warrantyText ? `
+                <div style="margin-top: 4px; display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; color: #000000; background: #ffffff; border: 1px solid #d1d5db; padding: 2px 8px; border-radius: 999px;">
+                  Warranty: ${warrantyText}
                 </div>
               ` : ''}
             </div>
@@ -248,7 +257,10 @@ const OrderList = () => {
             </div>
           </div>
 
-          <div class="footer">${invoiceAdjustments.note}</div>
+          <div class="footer">
+            ${invoiceAdjustments.note ? `${invoiceAdjustments.note}<br />` : ''}
+            <a href="https://www.essentialzonebd.com" style="color: #0891b2; font-weight: 700; text-decoration: none;">www.essentialzonebd.com</a>
+          </div>
 
           <script>
             window.onload = function() {
@@ -849,6 +861,10 @@ const OrderList = () => {
                     {invoiceOrder.orderItems.map((item, idx) => {
                       const colorName = item.selectedColor?.name || item.color || '';
                       const colorHex = item.selectedColor?.hex || '';
+                      const warrantyText =
+                        (typeof item.warranty === 'string' && item.warranty.trim()) ||
+                        (typeof item.product?.warranty === 'string' && item.product.warranty.trim()) ||
+                        '';
 
                       return (
                         <tr key={idx}>
@@ -874,6 +890,11 @@ const OrderList = () => {
                                     />
                                   )}
                                   <span>Color: {colorName}</span>
+                                </div>
+                              )}
+                              {warrantyText && (
+                                <div className="inline-flex items-center gap-1.5 bg-white border border-gray-300 px-2.5 py-0.5 rounded-full text-xs font-semibold text-black">
+                                  <span>Warranty: {warrantyText}</span>
                                 </div>
                               )}
                             </div>
@@ -932,6 +953,16 @@ const OrderList = () => {
                     Grand Total: ৳ {Math.max(0, invoiceOrder.orderItems.reduce((s, i) => s + (i.price * i.qty), 0) + Number(invoiceAdjustments.shippingFee || 0) - Number(invoiceAdjustments.discount || 0)).toLocaleString()}
                   </p>
                 </div>
+              </div>
+              <div className="mt-5 text-center border-t border-gray-100 pt-3">
+                <a
+                  href="https://www.essentialzonebd.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-bold text-cyan-600 hover:text-cyan-700"
+                >
+                  www.essentialzonebd.com
+                </a>
               </div>
             </div>
 

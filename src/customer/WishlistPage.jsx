@@ -42,9 +42,9 @@ const WishlistPage = () => {
         {/* Header */}
         <div className="flex items-center justify-between mb-8 border-b pb-4">
           <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2">
-            <Heart className="w-6 h-6 text-red-500 fill-red-500" /> My Wishlist ({wishlistItems.length})
+            <Heart className="w-6 h-6 text-cyan-600 fill-cyan-600" /> My Wishlist ({wishlistItems.length})
           </h1>
-          <Link to="/" className="text-sm font-bold text-gray-600 hover:text-[#6b21a8] flex items-center gap-1 transition">
+          <Link to="/" className="text-sm font-bold text-gray-600 hover:text-cyan-600 flex items-center gap-1 transition">
             <ArrowLeft className="w-4 h-4" /> Continue Shopping
           </Link>
         </div>
@@ -55,7 +55,7 @@ const WishlistPage = () => {
             <Heart className="w-16 h-16 mx-auto mb-4 text-gray-300" />
             <h2 className="text-xl font-bold text-gray-800 mb-2">Your wishlist is empty!</h2>
             <p className="text-sm text-gray-500 mb-6">Explore our products and save your favorite items here.</p>
-            <Link to="/" className="bg-[#6b21a8] text-white px-6 py-3 rounded-xl font-bold text-sm shadow-sm hover:bg-purple-800 transition">
+            <Link to="/" className="bg-cyan-600 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-sm hover:bg-cyan-700 transition">
               Explore Products
             </Link>
           </div>
@@ -87,16 +87,16 @@ const WishlistPage = () => {
                 <div className="p-4 flex flex-col flex-1 justify-between">
                   <div>
                     <Link to={`/product/${product._id}`}>
-                      <h3 className="font-bold text-gray-900 text-sm line-clamp-1 hover:text-[#6b21a8] transition">
+                      <h3 className="font-bold text-gray-900 text-sm line-clamp-1 hover:text-cyan-600 transition">
                         {product.name}
                       </h3>
                     </Link>
-                    <p className="text-[#6b21a8] font-black text-base mt-1">৳ {product.price?.toLocaleString()}</p>
+                    <p className="text-cyan-600 font-black text-base mt-1">৳ {product.price?.toLocaleString()}</p>
                   </div>
 
                   <button 
                     onClick={() => addToCart(product)}
-                    className="mt-4 w-full bg-gray-900 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 hover:bg-[#6b21a8] transition shadow-sm"
+                    className="mt-4 w-full bg-cyan-600 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 hover:bg-cyan-700 transition shadow-sm"
                   >
                     <ShoppingBag className="w-4 h-4" /> Add to Cart
                   </button>
