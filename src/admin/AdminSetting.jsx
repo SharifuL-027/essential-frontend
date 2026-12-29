@@ -9,6 +9,7 @@ const AdminSettings = () => {
   const [insideDhaka, setInsideDhaka] = useState('');
   const [outsideDhaka, setOutsideDhaka] = useState('');
   const [brandImage, setBrandImage] = useState(null);
+  const [brandName, setBrandName] = useState('');
 
   // ডাটাবেস থেকে বর্তমান ডেলিভারি চার্জ ফেচ করা
   const { data, isLoading } = useQuery({
@@ -24,6 +25,18 @@ const AdminSettings = () => {
     queryFn: async () => {
       const res = await api.get('/settings/brands');
       return res.data.data || [];
+    }
+  });
+
+  const { data: productBrands = [], isLoading: areProductBrandsLoading } = useQuery({
+    queryKey: ['product-brands'],
+    queryFn: async () => {
+      const res = await api.get('/products/brands');
+      return [...new Set(
+        (Array.isArray(res.data) ? res.data : [])
+          .filter((brand) => typeof brand === 'string' && brand.trim())
+          .map((brand) => brand.trim())
+      )];
     }
   });
 
@@ -46,9 +59,10 @@ const AdminSettings = () => {
   });
 
   const uploadBrandImage = useMutation({
-    mutationFn: async (image) => {
+    mutationFn: async ({ image, selectedBrand }) => {
       const formData = new FormData();
       formData.append('image', image);
+      formData.append('brandName', selectedBrand);
       const res = await api.post('/settings/brands', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
@@ -56,10 +70,23 @@ const AdminSettings = () => {
     },
     onSuccess: () => {
       setBrandImage(null);
+      setBrandName('');
       queryClient.invalidateQueries({ queryKey: ['brand-images'] });
       toast.success('Brand image uploaded successfully!');
     },
     onError: () => toast.error('Failed to upload brand image')
+  });
+
+  const updateBrandImage = useMutation({
+    mutationFn: async ({ imageId, selectedBrand }) => {
+      const res = await api.put(`/settings/brands/${imageId}`, { brandName: selectedBrand });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['brand-images'] });
+      toast.success('Brand linked to product category!');
+    },
+    onError: () => toast.error('Failed to link brand image')
   });
 
   const deleteBrandImage = useMutation({
@@ -146,10 +173,26 @@ const AdminSettings = () => {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (brandImage) uploadBrandImage.mutate(brandImage);
+            if (brandImage && brandName) {
+              uploadBrandImage.mutate({ image: brandImage, selectedBrand: brandName });
+            }
           }}
-          className="flex flex-col gap-3 p-6 sm:flex-row"
+          className="flex flex-col gap-3 p-6 lg:flex-row"
         >
+          <select
+            value={brandName}
+            onChange={(e) => setBrandName(e.target.value)}
+            required
+            disabled={areProductBrandsLoading || productBrands.length === 0}
+            className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm"
+          >
+            <option value="" disabled>
+              {areProductBrandsLoading ? 'Loading product brands...' : 'Select product brand'}
+            </option>
+            {productBrands.map((brand) => (
+              <option key={brand} value={brand}>{brand}</option>
+            ))}
+          </select>
           <input
             type="file"
             accept="image/*"
@@ -158,7 +201,7 @@ const AdminSettings = () => {
           />
           <button
             type="submit"
-            disabled={!brandImage || uploadBrandImage.isPending}
+            disabled={!brandImage || !brandName || uploadBrandImage.isPending || productBrands.length === 0}
             className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-cyan-600 px-6 py-3 font-bold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {uploadBrandImage.isPending
@@ -168,6 +211,12 @@ const AdminSettings = () => {
           </button>
         </form>
 
+        {!areProductBrandsLoading && productBrands.length === 0 && (
+          <p className="border-t border-gray-100 px-6 pt-5 text-sm text-amber-700">
+            Add products with a brand name before uploading a linked brand logo.
+          </p>
+        )}
+
         {areBrandImagesLoading ? (
           <div className="flex justify-center border-t border-gray-100 p-8">
             <Loader2 className="h-7 w-7 animate-spin text-cyan-600" />
@@ -175,8 +224,22 @@ const AdminSettings = () => {
         ) : brandImages.length > 0 ? (
           <div className="grid grid-cols-2 gap-4 border-t border-gray-100 p-6 sm:grid-cols-3 lg:grid-cols-4">
             {brandImages.map((image) => (
-              <div key={image._id} className="group relative flex h-28 items-center justify-center rounded-xl border border-gray-100 bg-white p-3">
-                <img src={image.url} alt="Uploaded brand" className="h-full w-full object-contain" />
+              <div key={image._id} className="group relative flex min-w-0 flex-col gap-2 rounded-xl border border-gray-100 bg-white p-3">
+                <div className="flex h-16 items-center justify-center">
+                  <img src={image.url} alt={`${image.brandName || 'Unlinked'} brand logo`} className="h-full w-full object-contain" />
+                </div>
+                <select
+                  aria-label="Link logo to product brand"
+                  value={image.brandName || ''}
+                  onChange={(e) => updateBrandImage.mutate({ imageId: image._id, selectedBrand: e.target.value })}
+                  disabled={areProductBrandsLoading || updateBrandImage.isPending || productBrands.length === 0}
+                  className="w-full min-w-0 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs"
+                >
+                  <option value="" disabled>Select brand</option>
+                  {productBrands.map((brand) => (
+                    <option key={brand} value={brand}>{brand}</option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   aria-label="Delete brand image"

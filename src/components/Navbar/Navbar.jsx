@@ -51,6 +51,9 @@ const Navbar = () => {
       return res.data;
     }
   });
+  const displayBrands = brands
+    .map((brand) => (typeof brand === 'string' ? brand.trim() : brand?.name?.trim()))
+    .filter(Boolean);
 
   const updateCounts = () => {
     const localWishlist = JSON.parse(localStorage.getItem('wishlist')) || [];
@@ -179,16 +182,16 @@ const Navbar = () => {
                     <Loader2 className="w-4 h-4 animate-spin text-cyan-600" />
                     <span className="text-xs">Loading...</span>
                   </div>
-                ) : brands.length > 0 ? (
-                  <div className="grid grid-flow-col gap-x-2 gap-y-1" style={{ gridTemplateRows: `repeat(${Math.min(brands.length, 12)}, minmax(0, 1fr))` }}>
-                    {brands.map((brand, idx) => (
+                ) : displayBrands.length > 0 ? (
+                  <div className="grid grid-flow-col gap-x-2 gap-y-1" style={{ gridTemplateRows: `repeat(${Math.min(displayBrands.length, 12)}, minmax(0, 1fr))` }}>
+                    {displayBrands.map((brand) => (
                       <Link 
-                        key={brand._id || idx} 
-                        to={`/brand/${brand.name || brand}`}
+                        key={brand} 
+                        to={`/brand/${encodeURIComponent(brand)}`}
                         onClick={() => setBrandDropdown(false)}
                         className="block px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-600 hover:bg-cyan-50 hover:text-cyan-600 transition-colors min-w-[14rem]"
                       >
-                        {brand.name || brand}
+                        {brand}
                       </Link>
                     ))}
                   </div>
@@ -412,12 +415,12 @@ const Navbar = () => {
                       className="overflow-hidden"
                     >
                       <div className="pl-8 pb-3 space-y-1">
-                        {brands.map((brand, idx) => (
+                        {displayBrands.map((brand) => (
                           <Link 
-                            key={brand._id || idx} to={`/brand/${brand.name || brand}`} onClick={() => setIsMenuOpen(false)}
+                            key={brand} to={`/brand/${encodeURIComponent(brand)}`} onClick={() => setIsMenuOpen(false)}
                             className="block py-2 text-sm text-gray-500 uppercase tracking-wide hover:text-cyan-600 transition-colors"
                           >
-                            {brand.name || brand}
+                            {brand}
                           </Link>
                         ))}
                       </div>

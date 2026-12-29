@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import api from '../api/axiosConfig';
 
 const BrandMarquee = ({ motionStep = 0 }) => {
@@ -59,19 +60,32 @@ const BrandMarquee = ({ motionStep = 0 }) => {
               : 'none',
           }}
         >
-          {brandImages.map((brandImage) => (
-            <div
-              key={brandImage._id}
-              className="flex h-[78px] w-[142px] shrink-0 items-center justify-center md:h-[94px] md:w-[182px]"
-            >
+          {brandImages.map((brandImage) => {
+            const image = (
               <img
                 src={brandImage.url}
-                alt="Featured brand"
+                alt={`${brandImage.brandName || 'Featured'} brand logo`}
                 loading="lazy"
                 className="h-full w-full object-contain"
               />
-            </div>
-          ))}
+            );
+            const className = 'flex h-[78px] w-[142px] shrink-0 items-center justify-center md:h-[94px] md:w-[182px]';
+
+            return brandImage.brandName ? (
+              <Link
+                key={brandImage._id}
+                to={`/brand/${encodeURIComponent(brandImage.brandName)}`}
+                title={`View ${brandImage.brandName} products`}
+                className={className}
+              >
+                {image}
+              </Link>
+            ) : (
+              <div key={brandImage._id} className={className}>
+                {image}
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
