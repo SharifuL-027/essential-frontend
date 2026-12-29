@@ -193,7 +193,7 @@ const Navbar = () => {
                     ))}
                   </div>
                 ) : (
-                  <div className="px-4 py-2 text-xs text-gray-400 min-w-[14rem]">No brands found</div>
+                  <div className="px-4 py-2 text-xs text-gray-400 min-w-56">No brands found</div>
                 )}
               </div>
             )}
@@ -246,11 +246,11 @@ const Navbar = () => {
             {/* Bigger Action Icons (Search, Wishlist, Cart) */}
             <div className="flex items-center space-x-6">
               <button onClick={() => setIsSearchOpen(!isSearchOpen)} className="text-gray-700 hover:text-cyan-600 transition-colors">
-                {isSearchOpen ? <X className="w-6 h-6" strokeWidth={2} /> : <Search className="w-6 h-6" strokeWidth={2} />}
+                {isSearchOpen ? <X className="w-8 h-8" strokeWidth={2} /> : <Search className="w-8 h-8" strokeWidth={2} />}
               </button>
 
               <Link to="/wishlist" className="relative text-gray-700 hover:text-red-500 transition-colors">
-                <Heart className="w-6 h-6" strokeWidth={2} />
+                <Heart className="w-8 h-8" strokeWidth={2} />
                 {wishlistCount > 0 && (
                   <span className="absolute -top-2 -right-2.5 bg-red-500 text-white text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full shadow-sm">
                     {wishlistCount}
@@ -259,7 +259,7 @@ const Navbar = () => {
               </Link>
 
               <Link to="/cart" className="relative text-gray-700 hover:text-cyan-600 transition-colors">
-                <ShoppingCart className="w-6 h-6" strokeWidth={2} />
+                <ShoppingCart className="w-8 h-8" strokeWidth={2} />
                 {cartCount > 0 && (
                   <span className="absolute -top-2 -right-2.5 bg-cyan-600 text-white text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full shadow-sm">
                     {cartCount}
