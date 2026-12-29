@@ -1,5 +1,5 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ShoppingBag, Search, ChevronDown, Zap, Flame, Heart, LogOut, LayoutDashboard, User, Loader2, X, Home, Grid, Tag, Box, Package } from 'lucide-react';
+import { ShoppingCart, Search, ChevronDown, Zap, Flame, Heart, LogOut, LayoutDashboard, User, Loader2, X, Home, Grid, Tag, Box, Package } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
@@ -221,14 +221,14 @@ const Navbar = () => {
         </div>
 
         {/* Right Side: Icons & Mobile Hamburger */}
-        <div className="flex items-center space-x-5 pt-1">
-          <div className="hidden md:flex items-center space-x-5">
+        <div className="flex items-center pt-1">
+          <div className="hidden md:flex items-center">
             
             {/* User Specific Buttons */}
             {isLoggedIn ? (
               <Link 
                 to={userRole === 'Admin' ? '/admin' : '/account'} 
-                className="flex items-center gap-1.5 bg-cyan-600 text-white text-[10px] font-bold tracking-widest uppercase px-3 py-1.5 rounded-full shadow-sm hover:bg-cyan-700 transition-colors"
+                className="flex items-center gap-1.5 bg-cyan-600 text-white text-[10px] font-bold tracking-widest uppercase px-3.5 py-2 rounded-full shadow-sm hover:bg-cyan-700 transition-colors mr-6"
               >
                 {userRole === 'Admin' ? <LayoutDashboard className="w-3.5 h-3.5" /> : <User className="w-3.5 h-3.5" />}
                 {userRole === 'Admin' ? 'Dashboard' : 'My Account'}
@@ -236,53 +236,58 @@ const Navbar = () => {
             ) : (
               <Link 
                 to="/track-order" 
-                className="flex items-center gap-1.5 bg-cyan-50 text-cyan-600 border border-cyan-100 text-[10px] font-bold tracking-widest uppercase px-3 py-1.5 rounded-full shadow-sm hover:bg-cyan-100 transition-colors"
+                className="flex items-center gap-1.5 bg-cyan-50 text-cyan-600 border border-cyan-100 text-[10px] font-bold tracking-widest uppercase px-3.5 py-2 rounded-full shadow-sm hover:bg-cyan-100 transition-colors mr-6"
               >
                 <Package className="w-3.5 h-3.5" />
                 My Orders
               </Link>
             )}
 
-            <button onClick={() => setIsSearchOpen(!isSearchOpen)} className="text-gray-500 hover:text-cyan-600 transition-colors">
-              {isSearchOpen ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
-            </button>
-
-            <Link to="/wishlist" className="relative text-gray-600 hover:text-red-500 transition-colors ml-2">
-              <Heart className="w-5 h-5" />
-              {wishlistCount > 0 && (
-                <span className="absolute -top-1.5 -right-2 bg-red-500 text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full shadow-sm">
-                  {wishlistCount}
-                </span>
-              )}
-            </Link>
-
-            <Link to="/cart" className="relative text-gray-600 hover:text-cyan-600 transition-colors ml-2 mr-2">
-              <ShoppingBag className="w-5 h-5" />
-              {cartCount > 0 && (
-                <span className="absolute -top-1.5 -right-2 bg-cyan-600 text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full shadow-sm">
-                  {cartCount}
-                </span>
-              )}
-            </Link>
-            
-            {/* Logout or Sign In Button */}
-            {isLoggedIn ? (
-              <button 
-                onClick={handleLogout} 
-                title="Logout"
-                className="flex items-center gap-1.5 text-[10px] font-bold tracking-widest uppercase text-gray-500 border border-gray-300 px-3 py-1.5 rounded-full hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
-              >
-                <LogOut className="w-3.5 h-3.5" /> Logout
+            {/* Bigger Action Icons (Search, Wishlist, Cart) */}
+            <div className="flex items-center space-x-6">
+              <button onClick={() => setIsSearchOpen(!isSearchOpen)} className="text-gray-700 hover:text-cyan-600 transition-colors">
+                {isSearchOpen ? <X className="w-6 h-6" strokeWidth={2} /> : <Search className="w-6 h-6" strokeWidth={2} />}
               </button>
-            ) : (
-              <Link 
-                to="/login" 
-                title="Sign In" 
-                className="flex items-center gap-1.5 text-[10px] font-bold tracking-widest uppercase text-gray-500 border border-gray-300 px-3 py-1.5 rounded-full hover:bg-cyan-50 hover:text-cyan-600 hover:border-cyan-200 transition-colors"
-              >
-                <User className="w-3.5 h-3.5" /> Sign In
+
+              <Link to="/wishlist" className="relative text-gray-700 hover:text-red-500 transition-colors">
+                <Heart className="w-6 h-6" strokeWidth={2} />
+                {wishlistCount > 0 && (
+                  <span className="absolute -top-2 -right-2.5 bg-red-500 text-white text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full shadow-sm">
+                    {wishlistCount}
+                  </span>
+                )}
               </Link>
-            )}
+
+              <Link to="/cart" className="relative text-gray-700 hover:text-cyan-600 transition-colors">
+                <ShoppingCart className="w-6 h-6" strokeWidth={2} />
+                {cartCount > 0 && (
+                  <span className="absolute -top-2 -right-2.5 bg-cyan-600 text-white text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full shadow-sm">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
+            </div>
+            
+            {/* Separated Logout / Sign In Button */}
+            <div className="ml-8 pl-6 border-l border-gray-200">
+              {isLoggedIn ? (
+                <button 
+                  onClick={handleLogout} 
+                  title="Logout"
+                  className="flex items-center gap-1.5 text-[10px] font-bold tracking-widest uppercase text-gray-600 border border-gray-300 px-3.5 py-2 rounded-full hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" /> Logout
+                </button>
+              ) : (
+                <Link 
+                  to="/login" 
+                  title="Sign In" 
+                  className="flex items-center gap-1.5 text-[10px] font-bold tracking-widest uppercase text-gray-600 border border-gray-300 px-3.5 py-2 rounded-full hover:bg-cyan-50 hover:text-cyan-600 hover:border-cyan-200 transition-colors"
+                >
+                  <User className="w-3.5 h-3.5" /> Sign In
+                </Link>
+              )}
+            </div>
           </div>
 
           {/* Mobile Hamburger Icon */}
@@ -439,21 +444,21 @@ const Navbar = () => {
               <div className="flex justify-between items-center">
                 <Link to="/wishlist" onClick={() => setIsMenuOpen(false)} className="flex flex-col items-center text-gray-600 hover:text-red-500 transition-colors">
                   <div className="relative">
-                    <Heart className="w-6 h-6" />
+                    <Heart className="w-6 h-6" strokeWidth={2} />
                     {wishlistCount > 0 && <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] h-4 w-4 flex items-center justify-center rounded-full">{wishlistCount}</span>}
                   </div>
                   <span className="text-[10px] uppercase font-bold mt-1">Wishlist</span>
                 </Link>
                 <Link to="/cart" onClick={() => setIsMenuOpen(false)} className="flex flex-col items-center text-gray-600 hover:text-cyan-600 transition-colors">
                   <div className="relative">
-                    <ShoppingBag className="w-6 h-6" />
+                    <ShoppingCart className="w-6 h-6" strokeWidth={2} />
                     {cartCount > 0 && <span className="absolute -top-1.5 -right-1.5 bg-cyan-600 text-white text-[10px] h-4 w-4 flex items-center justify-center rounded-full">{cartCount}</span>}
                   </div>
                   <span className="text-[10px] uppercase font-bold mt-1">Cart</span>
                 </Link>
                 
                 <button onClick={() => { setIsSearchOpen(true); setIsMenuOpen(false); }} className="flex flex-col items-center text-gray-600 hover:text-cyan-600 transition-colors">
-                  <Search className="w-6 h-6" />
+                  <Search className="w-6 h-6" strokeWidth={2} />
                   <span className="text-[10px] uppercase font-bold mt-1">Search</span>
                 </button>
               </div>

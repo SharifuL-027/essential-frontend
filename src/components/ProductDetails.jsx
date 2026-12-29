@@ -114,7 +114,7 @@ const ProductDetails = () => {
     setQuantity((prev) => Math.max(1, prev - 1));
   };
 
-  // Add to Cart হ্যান্ডলার (কালার ভ্যারিয়েন্টসহ)
+  // Add to Cart হ্যান্ডলার (কালার ভ্যারিয়েন্টসহ)
   const handleAddToCart = () => {
     if (!product) return false;
     if (isOutOfStock) {
@@ -131,7 +131,7 @@ const ProductDetails = () => {
     const cart = JSON.parse(localStorage.getItem('cart')) || [];
     const selectedColorName = selectedColor?.name || '';
 
-    // একই প্রোডাক্টের সব কালার মিলিয়ে মোট কতটি কার্টে আছে তা চেক করা
+    // একই প্রোডাক্টের সব কালার মিলিয়ে মোট কতটি কার্টে আছে তা চেক করা
     const totalProductQtyInCart = cart
       .filter(item => item._id === product._id)
       .reduce((sum, item) => sum + Number(item.quantity || 1), 0);
@@ -223,6 +223,8 @@ const ProductDetails = () => {
   const discount = (oldPriceNum > priceNum) ? Math.round(((oldPriceNum - priceNum) / oldPriceNum) * 100) : 0;
   const allImages = [...new Set([product.image, ...(product.images || [])].filter(Boolean))];
   const productColors = Array.isArray(product.colors) ? product.colors : [];
+  const warrantyText = typeof product.warranty === 'string' ? product.warranty.trim() : '';
+  const hasSpecs = Array.isArray(product.specifications) && product.specifications.length > 0;
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] pt-28 pb-20 px-4 md:px-6">
@@ -322,6 +324,19 @@ const ProductDetails = () => {
               )}
             </div>
 
+            {/* Warranty Info */}
+            {warrantyText && (
+              <div className="mb-6 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border w-fit bg-cyan-50/70 border-cyan-200/80 text-cyan-900">
+                <ShieldCheck className="w-5 h-5 shrink-0 text-cyan-600" />
+                <div className="text-xs sm:text-sm">
+                  <span className="roboto-bold uppercase tracking-wide mr-1.5">
+                    Warranty:
+                  </span>
+                  <span className="roboto-semibold">{warrantyText}</span>
+                </div>
+              </div>
+            )}
+
             {/* Color Selector (যদি প্রোডাক্টে কালার থাকে) */}
             {productColors.length > 0 && (
               <div className="mb-6">
@@ -359,7 +374,7 @@ const ProductDetails = () => {
             )}
 
             {/* Quick Specs */}
-            {product.specifications && product.specifications.length > 0 && (
+            {hasSpecs && (
               <div className="mb-8">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   {product.specifications.slice(0, 6).map((spec, index) => (
@@ -495,18 +510,29 @@ const ProductDetails = () => {
                 Specifications
               </h3>
 
-              {product.specifications && product.specifications.length > 0 ? (
+              {hasSpecs || warrantyText ? (
                 <div className="flex flex-col border border-gray-100 rounded-xl overflow-hidden">
-                  {product.specifications.map((spec, index) => (
-                    <div key={index} className={`flex text-sm ${index % 2 === 0 ? 'bg-gray-50/80' : 'bg-white'}`}>
-                      <div className="w-2/5 p-3.5 border-r border-gray-100 roboto-semibold text-gray-500">
-                        {spec.name}
+                  {warrantyText && (
+                    <div className="flex text-sm bg-cyan-50/60 border-b border-gray-100">
+                      <div className="w-2/5 p-3.5 border-r border-gray-100 roboto-semibold text-gray-600">
+                        Warranty
                       </div>
-                      <div className="w-3/5 p-3.5 roboto-medium text-gray-900">
-                        {spec.value}
+                      <div className="w-3/5 p-3.5 roboto-bold text-cyan-800">
+                        {warrantyText}
                       </div>
                     </div>
-                  ))}
+                  )}
+                  {hasSpecs &&
+                    product.specifications.map((spec, index) => (
+                      <div key={index} className={`flex text-sm ${index % 2 === 0 ? 'bg-gray-50/80' : 'bg-white'}`}>
+                        <div className="w-2/5 p-3.5 border-r border-gray-100 roboto-semibold text-gray-500">
+                          {spec.name}
+                        </div>
+                        <div className="w-3/5 p-3.5 roboto-medium text-gray-900">
+                          {spec.value}
+                        </div>
+                      </div>
+                    ))}
                 </div>
               ) : (
                 <div className="bg-gray-50 rounded-xl p-8 text-center border border-gray-100">

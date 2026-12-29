@@ -19,6 +19,28 @@ const PRESET_COLORS = [
   { name: 'Pink', hex: '#EC4899' },
 ];
 
+// সংখ্যা ও ইউনিট থেকে ফরম্যাট করা warranty স্ট্রিং বানানো (যেমন: "1 Year", "6 Months", "7 Days")
+const formatWarranty = (value, unit) => {
+  const num = Number(value);
+  if (!value || Number.isNaN(num) || num <= 0) return '';
+  const label = num === 1 ? unit.replace(/s$/, '') : unit;
+  return `${num} ${label}`;
+};
+
+// ডেটাবেস থেকে আসা warranty স্ট্রিং ভেঙে সংখ্যা ও ইউনিটে রূপান্তর করা
+const parseWarranty = (str) => {
+  if (!str || typeof str !== 'string') return { value: '', unit: 'Years' };
+  const match = str.trim().match(/^(\d+)\s*(day|days|month|months|year|years)/i);
+  if (!match) return { value: '', unit: 'Years' };
+  const rawUnit = match[2].toLowerCase();
+  const unit = rawUnit.startsWith('day')
+    ? 'Days'
+    : rawUnit.startsWith('month')
+    ? 'Months'
+    : 'Years';
+  return { value: match[1], unit };
+};
+
 const EditProduct = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -33,6 +55,10 @@ const EditProduct = () => {
     category: '',
     brand: '',
   });
+
+  // ওয়ারেন্টি স্টেটস (Optional)
+  const [warrantyValue, setWarrantyValue] = useState('');
+  const [warrantyUnit, setWarrantyUnit] = useState('Years');
 
   // কালার ভ্যারিয়েন্ট স্টেটস
   const [colors, setColors] = useState([]);
@@ -65,7 +91,7 @@ const EditProduct = () => {
     }
   });
 
-  // প্রোডাক্টের ডেটা ফেচ হলে ফর্ম, কালার ও স্পেসিফিকেশন ফিল-আপ করা
+  // প্রোডাক্টের ডেটা ফেচ হলে ফর্ম, ওয়ারেন্টি, কালার ও স্পেসিফিকেশন ফিল-আপ করা
   useEffect(() => {
     if (productData) {
       setFormData({
@@ -77,6 +103,10 @@ const EditProduct = () => {
         category: productData.category?._id || productData.category || '',
         brand: productData.brand || '',
       });
+
+      const parsedWarranty = parseWarranty(productData.warranty);
+      setWarrantyValue(parsedWarranty.value);
+      setWarrantyUnit(parsedWarranty.unit);
 
       setColors(Array.isArray(productData.colors) ? productData.colors : []);
 
@@ -298,6 +328,7 @@ const EditProduct = () => {
 
     const updatedProductData = {
       ...formData,
+      warranty: formatWarranty(warrantyValue, warrantyUnit),
       image: finalImages[0],
       images: finalImages,
       colors,
@@ -325,7 +356,7 @@ const EditProduct = () => {
         </Link>
         <div>
           <h2 className="text-xl font-bold text-gray-900">Edit Product</h2>
-          <p className="text-sm text-gray-500 mt-1">Update product information, colors, specifications and pricing</p>
+          <p className="text-sm text-gray-500 mt-1">Update product information, warranty, colors, specifications and pricing</p>
         </div>
       </div>
 
@@ -384,6 +415,29 @@ const EditProduct = () => {
               type="number" name="stock" required min="0" value={formData.stock} onChange={handleChange}
               className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none focus:border-cyan-500 transition-colors"
             />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Warranty (Optional)</label>
+            <div className="flex gap-2">
+              <input
+                type="number"
+                min="1"
+                value={warrantyValue}
+                onChange={(e) => setWarrantyValue(e.target.value)}
+                placeholder="e.g. 7, 6, 1"
+                className="flex-1 min-w-0 p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none focus:border-cyan-500 transition-colors"
+              />
+              <select
+                value={warrantyUnit}
+                onChange={(e) => setWarrantyUnit(e.target.value)}
+                className="w-32 shrink-0 p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none focus:border-cyan-500 transition-colors cursor-pointer"
+              >
+                <option value="Days">Day(s)</option>
+                <option value="Months">Month(s)</option>
+                <option value="Years">Year(s)</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -526,7 +580,7 @@ const EditProduct = () => {
               <button
                 type="button"
                 onClick={handleAiParse}
-                className="bg-gray-800 text-white px-6 py-3 rounded-lg text-sm font-bold hover:bg-gray-900 transition-colors w-full sm:w-auto flex-shrink-0 flex items-center justify-center cursor-pointer"
+                className="bg-gray-800 text-white px-6 py-3 rounded-lg text-sm font-bold hover:bg-gray-900 transition-colors w-full sm:w-auto shrink-0 flex items-center justify-center cursor-pointer"
               >
                 Generate
               </button>
