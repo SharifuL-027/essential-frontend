@@ -83,7 +83,7 @@ const CategorySlider = ({ category, title, products, motionStep }) => {
 
         <Link
           to={`/category/${categorySlug}`}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 md:px-4 md:py-2 rounded-lg text-xs md:text-sm roboto-bold text-cyan-600 bg-cyan-50 hover:bg-cyan-600 hover:text-white border-2 border-cyan-400 transition-all shrink-0"
+          className="inline-flex items-center gap-1.5 px-4 py-2 md:px-5 md:py-2.5 rounded-lg text-xs md:text-sm roboto-bold text-cyan-600 bg-cyan-50 hover:bg-cyan-600 hover:text-white border-2 border-cyan-400 transition-all shrink-0"
         >
           <span>View All</span>
           <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
