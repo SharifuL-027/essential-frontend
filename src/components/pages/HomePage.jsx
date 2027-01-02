@@ -7,9 +7,10 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import BrandMarquee from '../BrandMarquee';
 
-const SLIDER_INTERVAL_MS = 5000;
+const SLIDER_PAUSE_MS = 5000;   // প্রতি স্লাইডের মাঝে পুরো ৫ সেকেন্ড বিরতি
+const SLIDER_DURATION_MS = 900; // স্লাইড অ্যানিমেশন চলার সময় (0.9 সেকেন্ড)
 
-// দুই কর্নারে বড় Left-Right অ্যারো, Ping-Pong Auto Scroll ও View All বাটনসহ CategorySlider
+// দুই কর্নারে বড় Left-Right অ্যারো, Ping-Pong Auto Scroll ও View All বাটনসহ CategorySlider
 const CategorySlider = ({ category, title, products, motionStep }) => {
   const scrollRef = useRef(null);
 
@@ -28,9 +29,11 @@ const CategorySlider = ({ category, title, products, motionStep }) => {
     if (!el || motionStep === 0) return undefined;
 
     const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    if (maxScroll === 0) return undefined;
+
     const target = motionStep % 2 === 1 ? maxScroll : 0;
     const start = el.scrollLeft;
-    const duration = 900;
+    const duration = SLIDER_DURATION_MS;
     let startTime;
     let animationFrameId;
 
@@ -65,7 +68,7 @@ const CategorySlider = ({ category, title, products, motionStep }) => {
 
   if (!products || products.length === 0) return null;
 
- return (
+  return (
     <div className="relative mb-12 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm md:p-6">
       {/* Left Corner Arrow (পুরো Mother Div-এর বাম পাশের মাঝখানে) */}
       <button 
@@ -153,20 +156,27 @@ const HomePage = () => {
     }
   });
 
+  const isLoading = isCatLoading || isProdLoading;
+
+  // ডেটা লোড শেষ হওয়ার ৫ সেকেন্ড পর থেকে প্রতিটি স্লাইড শেষ হওয়ার ৫ সেকেন্ড পর পর চলবে
   useEffect(() => {
-    let intervalId;
-    const initialTimeoutId = setTimeout(() => {
-      setMotionStep(1);
-      intervalId = setInterval(() => {
+    if (isLoading) return undefined;
+
+    let timeoutId;
+
+    const scheduleNextStep = (delay) => {
+      timeoutId = setTimeout(() => {
         setMotionStep((currentStep) => currentStep + 1);
-      }, SLIDER_INTERVAL_MS);
-    }, SLIDER_INTERVAL_MS);
+        scheduleNextStep(SLIDER_DURATION_MS + SLIDER_PAUSE_MS);
+      }, delay);
+    };
+
+    scheduleNextStep(SLIDER_PAUSE_MS);
 
     return () => {
-      clearTimeout(initialTimeoutId);
-      if (intervalId) clearInterval(intervalId);
+      clearTimeout(timeoutId);
     };
-  }, []);
+  }, [isLoading]);
 
   const products = productRes?.products || [];
   
@@ -213,7 +223,6 @@ const HomePage = () => {
     setPriceRange({ min: 0, max: maxPriceLimit });
   };
 
-  const isLoading = isCatLoading || isProdLoading;
   const safeMaxLimit = maxPriceLimit || 1;
 
   return (
