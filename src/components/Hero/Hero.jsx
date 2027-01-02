@@ -15,7 +15,7 @@ const Hero = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       setWordIndex((prev) => (prev + 1) % changingWords.length);
-    }, 3000); // 3000 ms = 3 seconds
+    }, 5000); // 5000 ms = 5 seconds
     return () => clearInterval(interval);
   }, []);
 
