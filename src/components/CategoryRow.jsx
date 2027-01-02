@@ -144,10 +144,10 @@ const CategoryRow = ({ title }) => {
             {/* আপনার App.jsx-এ ক্যাটাগরি রাউট ভিন্ন হলে নিচের to="..." পাথটি পরিবর্তন করে নিতে পারেন */}
             <Link
               to={`/category/${categorySlug}`}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm sm:text-base font-bold text-cyan-600 bg-cyan-50 hover:bg-cyan-600 hover:text-white border border-cyan-200 transition-all shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm sm:text-base font-bold text-black bg-[#00c6f8] hover:bg-[#00c6f8] hover:text-black border border-[#00c6f8] transition-all shrink-0"
             >
               <span>View All</span>
-              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <ArrowRight className="w-3 h-1 md:h-1 md:w-1" strokeWidth={0} style={{ strokeWidth: 0 }} />
             </Link>
           </div>
 

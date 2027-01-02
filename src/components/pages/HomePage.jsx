@@ -7,6 +7,8 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import BrandMarquee from '../BrandMarquee';
 
+const SLIDER_INTERVAL_MS = 5000;
+
 // দুই কর্নারে বড় Left-Right অ্যারো, Ping-Pong Auto Scroll ও View All বাটনসহ CategorySlider
 const CategorySlider = ({ category, title, products, motionStep }) => {
   const scrollRef = useRef(null);
@@ -83,10 +85,10 @@ const CategorySlider = ({ category, title, products, motionStep }) => {
 
         <Link
           to={`/category/${categorySlug}`}
-          className="group inline-flex items-center gap-1.5 px-4 py-2 md:px-5 md:py-2.5 rounded-lg text-lg md:text-xl roboto-bold text-cyan-600 bg-sky-100 hover:bg-cyan-600 hover:text-white border-[3px] border-cyan-600 transition-all shrink-0"
+          className="group inline-flex items-center gap-1.5 px-4 py-2 md:px-5 md:py-2.5 rounded-lg text-lg md:text-xl roboto-bold text-black bg-[#00c6f8] hover:bg-[#00c6f8] hover:text-black border-[3px] border-[#00c6f8] transition-all shrink-0"
         >
           <span>View All</span>
-          <ArrowRight className="w-5 h-5 md:w-6 md:h-6 text-cyan-700 group-hover:text-white" strokeWidth={3} />
+          <ArrowRight className="w-4 h-4 md:w-4 md:h-4 text-black group-hover:text-black" strokeWidth={3} />
         </Link>
       </div>
       
@@ -157,8 +159,8 @@ const HomePage = () => {
       setMotionStep(1);
       intervalId = setInterval(() => {
         setMotionStep((currentStep) => currentStep + 1);
-      }, 4000);
-    }, 3000);
+      }, SLIDER_INTERVAL_MS);
+    }, SLIDER_INTERVAL_MS);
 
     return () => {
       clearTimeout(initialTimeoutId);
